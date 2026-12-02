@@ -1,20 +1,52 @@
-// Loaded after defaults.js, which defines DEFAULT_SELECTORS, normalizeHost and getSelectors.
+// Loaded after defaults.js, which defines DEFAULT_SELECTORS, normalizeHost, getSelectors,
+// getSettings and normalizeClipvaultUrl.
 
 const MENU_CONFIGURE = "configure-selector";
+// The action a toolbar click doesn't do (copy when a click sends, and the other way round).
+const MENU_OTHER = "other-action";
+
+const LABELS = { send: "Send to clipvault", copy: "Copy URL + title" };
 
 browser.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "install") {
+    await browser.storage.local.set({ selectors: DEFAULT_SELECTORS });
+  }
+  await setUpMenus();
+});
+
+browser.runtime.onStartup.addListener(setUpMenus);
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && "click" in changes) setUpMenus();
+});
+
+// The menus and the toolbar tooltip follow the click setting.
+async function setUpMenus() {
+  const { click } = await getSettings();
+  await browser.menus.removeAll();
+  browser.menus.create({
+    id: MENU_OTHER,
+    title: LABELS[otherAction(click)],
+    contexts: ["action"],
+  });
   browser.menus.create({
     id: MENU_CONFIGURE,
     title: "Set CSS selector for this site…",
     contexts: ["action"],
   });
+  await browser.action.setTitle({ title: LABELS[click] });
+}
 
-  if (reason === "install") {
-    await browser.storage.local.set({ selectors: DEFAULT_SELECTORS });
+function otherAction(click) {
+  return click === "send" ? "copy" : "send";
+}
+
+browser.menus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === MENU_OTHER) {
+    const { click } = await getSettings();
+    await run(otherAction(click), tab);
+    return;
   }
-});
-
-browser.menus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_CONFIGURE) return;
 
   const host = hostOf(tab?.url);
@@ -27,6 +59,16 @@ browser.menus.onClicked.addListener((info, tab) => {
 });
 
 browser.action.onClicked.addListener(async (tab) => {
+  const { click } = await getSettings();
+  await run(click, tab);
+});
+
+function run(action, tab) {
+  return action === "send" ? sendToClipvault(tab) : copy(tab);
+}
+
+// The text of the site's selector, collapsed into one line ("" when there's none).
+async function readSelectorText(tab) {
   const host = hostOf(tab.url);
   const selector = host ? (await getSelectors())[host] : undefined;
 
@@ -50,6 +92,11 @@ browser.action.onClicked.addListener(async (tab) => {
 
   // Collapse newlines/indentation so the result is a single line.
   const cleaned = text ? text.replace(/\s+/g, " ").trim() : "";
+  return { host, selector, cleaned };
+}
+
+async function copy(tab) {
+  const { host, selector, cleaned } = await readSelectorText(tab);
   const output = cleaned ? `${tab.url} ${cleaned}` : tab.url;
 
   try {
@@ -68,7 +115,51 @@ browser.action.onClicked.addListener(async (tab) => {
   } else {
     await flashBadge(tab.id, "!", "#ff9400", `No element matched "${selector}" — copied URL only`);
   }
-});
+}
+
+// Open clipvault's Downloads with the link and title filled in (clipvault's
+// `/downloads#send?url=…&title=…`), in an open clipvault tab when there is one. The values go
+// in the fragment, so a reused tab only changes its hash: clipvault isn't reloaded, and asks
+// before replacing a link it hasn't added yet.
+async function sendToClipvault(tab) {
+  if (!hostOf(tab.url)) {
+    await flashBadge(tab.id, "✗", "#d70022", "Only a web page can be sent to clipvault");
+    return;
+  }
+  const { clipvaultUrl } = await getSettings();
+  const base = normalizeClipvaultUrl(clipvaultUrl);
+  if (!base) {
+    await flashBadge(tab.id, "✗", "#d70022", "The clipvault address in the settings isn't valid");
+    return;
+  }
+
+  // Without a selector (or a match), the tab's own title: clipvault splits it either way.
+  const { cleaned } = await readSelectorText(tab);
+  const title = cleaned || tab.title || "";
+  const params = new URLSearchParams({ url: tab.url, title });
+  const fragment = `#send?${params}`;
+
+  // A match pattern can't name a port: ask by host, then keep clipvault's own origin.
+  const { protocol, hostname } = new URL(base);
+  const candidates = await browser.tabs.query({ url: `${protocol}//${hostname}/*` });
+  const open = candidates.find((t) => originOf(t.url) === base);
+  if (open) {
+    // Keep the tab's own page: clipvault moves to Downloads itself.
+    const page = open.url.split("#")[0];
+    await browser.tabs.update(open.id, { url: page + fragment, active: true });
+    await browser.windows.update(open.windowId, { focused: true });
+  } else {
+    await browser.tabs.create({ url: `${base}/downloads${fragment}`, index: tab.index + 1 });
+  }
+}
+
+function originOf(url) {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
 
 function hostOf(url) {
   try {

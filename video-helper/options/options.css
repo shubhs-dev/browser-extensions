@@ -42,3 +42,26 @@ input {
 #status.error {
   color: #d70022;
 }
+
+.choices {
+  border: 0;
+  padding: 0;
+  margin: 0 0 6px;
+  display: flex;
+  gap: 16px;
+}
+
+.choices input {
+  width: auto;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 6px;
+  max-width: 360px;
+}
+
+.hint + h1 {
+  margin-top: 20px;
+}
