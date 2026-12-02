@@ -6,6 +6,11 @@
           "version": "1.0.0",
           "update_link": "https://github.com/shubhs-dev/firefox-extensions/releases/download/epoch-converter-v1.0.0/epoch-converter-1.0.0.xpi",
           "update_hash": "sha256:243c549ccd16dced25f685f76bb1c6dd0f24d4c66be5031fa47428bb8848f5c5"
+        },
+        {
+          "version": "1.0.1",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/epoch-converter-v1.0.1/epoch-converter-1.0.1.xpi",
+          "update_hash": "sha256:e57c40abfeecbf488c159bd8f4590e66e98be07792db6714ebf0ed7e0c17878e"
         }
       ]
     },
@@ -15,6 +20,20 @@
           "version": "1.1.0",
           "update_link": "https://github.com/shubhs-dev/firefox-extensions/releases/download/video-helper-v1.1.0/video-helper-1.1.0.xpi",
           "update_hash": "sha256:782e58aeb345f869d7b76e3818e4bf6605516ecfc693412a6b5c1a02f6df9b81"
+        },
+        {
+          "version": "1.1.1",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.1.1/video-helper-1.1.1.xpi",
+          "update_hash": "sha256:157ab54689d979bfe6d483302f842fc1d6f6a3bc73c99f42cbf08d1f53de143a"
+        }
+      ]
+    },
+    "hide-shorts@shubhs-dev": {
+      "updates": [
+        {
+          "version": "1.1.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/hide-shorts-v1.1.0/hide-shorts-1.1.0.xpi",
+          "update_hash": "sha256:19a1620329a34c9553d682c4387d84cf95f7044485b21b27404fcdcc221891cc"
         }
       ]
     }
