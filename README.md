@@ -4,7 +4,7 @@ Personal browser extensions, Firefox first. Each folder is a standalone extensio
 
 | Extension | What it does |
 |---|---|
-| [`video-helper`](#video-helper) | Toolbar button that copies the page URL plus the text of a chosen element |
+| [`video-helper`](#video-helper) | Toolbar button that sends a video page to clipvault, or copies the page URL plus the text of a chosen element |
 | [`epoch-converter`](#epoch-converter) | Right-click a selected epoch timestamp to see it as an ISO 8601 date |
 | [`hide-shorts`](#hide-shorts) | Hides the Shorts entries and Shorts videos on YouTube |
 
@@ -37,13 +37,15 @@ The [Sign and release extensions](.github/workflows/release.yml) workflow picks 
 
 ### video-helper
 
-Copies `<page URL> <element text>` to the clipboard with one click. This is handy for pasting into a video downloader.
+Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or copies `<page URL> <element text>` to the clipboard, with one click.
 
-**Use:** Open a video page and click the red play icon in the toolbar. The badge shows the result:
+**Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Video Helper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
 
-- **✓** (green): the URL and the text were copied.
-- **!** (orange): no selector is set for this site, or nothing matched it, so only the URL was copied.
-- **✗** (red): the clipboard write failed.
+- **Send to clipvault** (the default) opens clipvault's Downloads with the page's link and title filled in, next to the current tab, or in a clipvault tab that's already open. Check the name and click **Add to queue**. The title is the selector's text (below), or the tab's title on a site without one. clipvault's address is a setting too, `http://localhost:8642` unless changed.
+- **Copy URL + title** copies `<page URL> <element text>`. The badge shows the result:
+  - **✓** (green): the URL and the text were copied.
+  - **!** (orange): no selector is set for this site, or nothing matched it, so only the URL was copied.
+  - **✗** (red): the clipboard write failed.
 
 **Choose the element (per site):** Right-click the toolbar icon and choose **Set CSS selector for this site…**. A settings tab opens with the current site's hostname filled in. Enter a CSS selector and click **Save**. Each hostname has its own selector (`www.` is ignored), and the extension copies the text of the first matching element, joined into a single line. On a site with no selector, only the URL is copied.
 

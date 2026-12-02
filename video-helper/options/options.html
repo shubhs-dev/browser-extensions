@@ -7,6 +7,18 @@
 </head>
 <body>
   <form id="form">
+    <h1>Toolbar click</h1>
+    <fieldset class="choices">
+      <label><input type="radio" name="click" value="send"> Send to clipvault</label>
+      <label><input type="radio" name="click" value="copy"> Copy URL + title</label>
+    </fieldset>
+    <p class="hint">The other one is in the icon's right-click menu.</p>
+    <label class="field">
+      <span>clipvault address</span>
+      <input type="url" id="clipvault-url" spellcheck="false" autocomplete="off" placeholder="http://localhost:8642">
+    </label>
+    <p class="hint">Send opens clipvault's Downloads with the page's link and title filled in, in an open clipvault tab if there is one. The title is the selector's text below, or the tab's title on a site without one.</p>
+
     <h1>CSS selector per site</h1>
     <p class="hint">On each site, the first element matching its selector is copied after the URL, separated by a space. <code>www.</code> is ignored in hostnames.</p>
     <div class="grid header">

@@ -1,8 +1,10 @@
-// Loaded after defaults.js, which defines normalizeHost and getSelectors.
+// Loaded after defaults.js, which defines normalizeHost, getSelectors, getSettings and
+// normalizeClipvaultUrl.
 
 const form = document.getElementById("form");
 const rows = document.getElementById("rows");
 const status = document.getElementById("status");
+const clipvaultUrl = document.getElementById("clipvault-url");
 
 function showStatus(message, isError = false) {
   status.textContent = message;
@@ -51,6 +53,13 @@ function addRow(host = "", selector = "") {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const click = form.elements.click.value || DEFAULT_CLICK;
+  const address = clipvaultUrl.value.trim() ? normalizeClipvaultUrl(clipvaultUrl.value) : DEFAULT_CLIPVAULT_URL;
+  if (!address) {
+    showStatus("The clipvault address must start http:// or https://", true);
+    clipvaultUrl.focus();
+    return;
+  }
   const selectors = {};
 
   for (const row of rows.children) {
@@ -72,7 +81,8 @@ form.addEventListener("submit", async (event) => {
     selectors[host] = selector;
   }
 
-  await browser.storage.local.set({ selectors });
+  await browser.storage.local.set({ selectors, click, clipvaultUrl: address });
+  clipvaultUrl.value = address;
   showStatus("Saved");
 });
 
@@ -81,6 +91,10 @@ document.getElementById("add").addEventListener("click", () => {
 });
 
 (async () => {
+  const settings = await getSettings();
+  form.elements.click.value = settings.click;
+  clipvaultUrl.value = settings.clipvaultUrl;
+
   const selectors = await getSelectors();
   for (const [host, selector] of Object.entries(selectors).sort()) {
     addRow(host, selector);
