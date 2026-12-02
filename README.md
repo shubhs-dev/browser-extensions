@@ -1,17 +1,18 @@
-# Firefox Extensions
+# Browser Extensions
 
-Personal Firefox extensions. Each folder is a standalone extension with its own `manifest.json`. All extensions require Firefox 140 or newer.
+Personal browser extensions, Firefox first. Each folder is a standalone extension with its own `manifest.json`. All extensions require Firefox 140 or newer.
 
 | Extension | What it does |
 |---|---|
 | [`video-helper`](#video-helper) | Toolbar button that copies the page URL plus the text of a chosen element |
 | [`epoch-converter`](#epoch-converter) | Right-click a selected epoch timestamp to see it as an ISO 8601 date |
+| [`hide-shorts`](#hide-shorts) | Hides the Shorts entries and Shorts videos on YouTube |
 
 ## Installing
 
 ### Recommended: signed release (regular Firefox, updates itself)
 
-1. Open the [Releases page](https://github.com/shubhs-dev/firefox-extensions/releases) and find the latest release for the extension, for example `video-helper-v1.1.0`.
+1. Open the [Releases page](https://github.com/shubhs-dev/browser-extensions/releases) and find the latest release for the extension, for example `video-helper-v1.1.0`.
 2. Drag its `.xpi` file onto a Firefox window, or click it, and confirm the install.
 
 Do this once on each device. After that, Firefox checks [`updates.json`](updates.json) about once a day and installs new versions automatically. To check right away, open `about:addons`, click the gear icon and choose **Check for Updates**.
@@ -76,6 +77,10 @@ Each date has a **Copy** button. To close the panel, press **Esc** or click outs
 Precision finer than a second is kept in the output, and decimal seconds such as `1700000000.5` also work. Spaces, commas and underscores in the selection are ignored, and negative values convert to dates before 1970.
 
 Some pages don't let extensions add anything to them, such as Firefox's PDF viewer, `about:` pages and addons.mozilla.org. There, the result appears as a system notification instead, and the UTC date is copied to the clipboard automatically.
+
+### hide-shorts
+
+Hides YouTube Shorts: the Shorts entry in the side menu and the mini side menu, and Shorts videos in video grids. It re-checks the page whenever YouTube changes it, so Shorts stay hidden as you browse. There's nothing to set up.
 
 ## Development
 

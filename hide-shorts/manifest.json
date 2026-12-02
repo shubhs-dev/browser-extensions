@@ -1,15 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Hide YouTube Shorts",
-  "description": "Hide the Shorts video on YouTube",
-  "version": "1.0",
-  "action": {
-    "default_popup": "src/index.html"
+  "version": "1.1.0",
+  "description": "Hides the Shorts entries and Shorts videos on YouTube.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "hide-shorts@shubhs-dev",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      },
+      "update_url": "https://raw.githubusercontent.com/shubhs-dev/browser-extensions/main/updates.json"
+    }
   },
   "content_scripts": [
     {
-      "js": ["src/scripts/hide-shorts.js"],
-      "matches": ["https://*.youtube.com/*"],
+      "js": [
+        "src/scripts/hide-shorts.js"
+      ],
+      "matches": [
+        "https://*.youtube.com/*"
+      ],
       "all_frames": true
     }
   ]

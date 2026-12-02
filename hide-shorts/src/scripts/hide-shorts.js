@@ -2,7 +2,6 @@ let lastUrl = location.href;
 
 new MutationObserver((mutationList) => {
   const url = location.href;
-  console.info(url, lastUrl);
   if (url !== lastUrl) {
     lastUrl = url;
     removeShorts();
