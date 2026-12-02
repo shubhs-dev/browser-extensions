@@ -117,8 +117,8 @@ async function copy(tab) {
   }
 }
 
-// Open clipvault's Downloads with the link and title filled in (clipvault's
-// `/downloads#send?url=…&title=…`), in an open clipvault tab when there is one. The values go
+// Open clipvault's Add page with the link and title filled in (clipvault's
+// `/add#send?url=…&title=…`), in an open clipvault tab when there is one. The values go
 // in the fragment, so a reused tab only changes its hash: clipvault isn't reloaded, and asks
 // before replacing a link it hasn't added yet.
 async function sendToClipvault(tab) {
@@ -144,12 +144,12 @@ async function sendToClipvault(tab) {
   const candidates = await browser.tabs.query({ url: `${protocol}//${hostname}/*` });
   const open = candidates.find((t) => originOf(t.url) === base);
   if (open) {
-    // Keep the tab's own page: clipvault moves to Downloads itself.
+    // Keep the tab's own page: clipvault moves to Add itself.
     const page = open.url.split("#")[0];
     await browser.tabs.update(open.id, { url: page + fragment, active: true });
     await browser.windows.update(open.windowId, { focused: true });
   } else {
-    await browser.tabs.create({ url: `${base}/downloads${fragment}`, index: tab.index + 1 });
+    await browser.tabs.create({ url: `${base}/add${fragment}`, index: tab.index + 1 });
   }
 }
 
