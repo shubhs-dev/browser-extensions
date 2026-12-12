@@ -25,21 +25,26 @@ async function register() {
   if (existing.length) await browser.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] });
   if (patterns.length) {
     await browser.scripting.registerContentScripts([
-      { id: SCRIPT_ID, matches: patterns, js: JS, css: CSS, runAt: "document_idle" },
+      { id: SCRIPT_ID, matches: patterns, js: JS, css: CSS, runAt: "document_start" },
     ]);
   }
   return patterns;
 }
 
+// Runs hide.js in a tab: starts it if it isn't running there yet, otherwise makes it re-apply.
+// The stylesheet is added only on a first start, so repeated calls don't stack copies of it.
+async function injectTab(tabId) {
+  const [frame] = await browser.scripting.executeScript({ target: { tabId }, files: JS });
+  if (frame?.result === "loaded") await browser.scripting.insertCSS({ target: { tabId }, files: CSS });
+}
+
 // Also inject into tabs that are already open, so a new rule works without a reload.
-// hide.js guards against running twice in one page.
 async function injectOpenTabs(patterns) {
   if (!patterns.length) return;
   const tabs = await browser.tabs.query({ url: patterns });
   for (const tab of tabs) {
     try {
-      await browser.scripting.insertCSS({ target: { tabId: tab.id }, files: CSS });
-      await browser.scripting.executeScript({ target: { tabId: tab.id }, files: JS });
+      await injectTab(tab.id);
     } catch {
       // Tab not scriptable (e.g. still loading or a privileged page); the registration covers it next load.
     }
@@ -63,4 +68,9 @@ browser.permissions.onAdded.addListener(() => sync({ inject: true }));
 browser.permissions.onRemoved.addListener(() => sync());
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.rules) sync({ inject: true });
+});
+
+// The popup's on/off switch asks for a re-apply in its tab when turned back on.
+browser.runtime.onMessage.addListener((message) => {
+  if (message?.type === "page-veil-apply") return injectTab(message.tabId).then(() => true, () => false);
 });

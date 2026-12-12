@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const form = $("form");
 const status = $("status");
 let currentHost = null; // popup: the active tab's hostname
+let currentTabId = null;
 let editing = null; // rule being edited, or null for a new one
 let cachedRules = []; // kept current so a save can start without an await (see submit)
 
@@ -18,6 +19,11 @@ async function getRules() {
 function setRules(rules) {
   cachedRules = rules;
   return browser.storage.local.set({ rules });
+}
+
+async function getDisabledHosts() {
+  const { disabledHosts = [] } = await browser.storage.local.get("disabledHosts");
+  return disabledHosts;
 }
 
 function el(tag, props = {}, ...children) {
@@ -67,15 +73,19 @@ async function render() {
 
   if (mode === "popup") {
     const mine = rules.filter((r) => r.host === currentHost);
-    if (!mine.length) list.append(el("p", { className: "empty", textContent: "No rules for this site yet." }));
+    $("count").textContent = mine.length;
+    $("list-wrap").hidden = !mine.length;
     mine.forEach((r) => list.append(ruleRow(r)));
+    refreshSiteStatus();
     return;
   }
 
+  const disabledHosts = await getDisabledHosts();
   const hosts = [...new Set(rules.map((r) => r.host))].sort();
   if (!hosts.length) list.append(el("p", { className: "empty", textContent: "No rules yet. Open a site and click the Page Veil toolbar button to add one." }));
   for (const host of hosts) {
     const heading = el("h3", { textContent: host });
+    if (disabledHosts.includes(host)) heading.append(el("span", { className: "off", textContent: " · turned off" }));
     if (!(await browser.permissions.contains({ origins: [patternFor(host)] }))) {
       const grant = el("button", { type: "button", textContent: "Allow access" });
       grant.addEventListener("click", () => browser.permissions.request({ origins: [patternFor(host)] }).then(render));
@@ -86,28 +96,40 @@ async function render() {
   }
 }
 
+function fillForm(rule) {
+  $("match").value = rule?.matchSelector || "";
+  $("mode").value = rule?.mode || "contains";
+  $("text").value = rule?.text || "";
+  $("scope").value = rule?.scope || "closest";
+  $("hide").value = rule?.hideSelector || "";
+}
+
 function startEdit(rule) {
   editing = rule;
   form.hidden = false;
   $("form-title").textContent = mode === "options" ? `Edit rule for ${rule.host}` : "Edit rule";
-  $("match").value = rule.matchSelector;
-  $("mode").value = rule.mode || "contains";
-  $("text").value = rule.text || "";
-  $("scope").value = rule.scope || "closest";
-  $("hide").value = rule.hideSelector || "";
+  fillForm(rule);
   $("save").textContent = "Save changes";
   $("cancel").hidden = false;
   status.textContent = "";
-  $("match").focus();
+  form.scrollIntoView({ block: "start" });
+  $("text").focus();
 }
 
+// A new rule starts from the site's most recent rule, minus its search text: on one site the
+// selectors usually stay the same and only the text changes.
 function resetForm() {
   editing = null;
-  form.reset();
+  if (mode === "options") {
+    form.hidden = true;
+    return;
+  }
+  const last = cachedRules.filter((r) => r.host === currentHost).at(-1);
+  fillForm(last && { ...last, text: "" });
   $("form-title").textContent = "New rule";
   $("save").textContent = "Save rule";
   $("cancel").hidden = true;
-  form.hidden = mode === "options";
+  (last ? $("text") : $("match")).focus();
 }
 
 function validSelector(selector) {
@@ -119,17 +141,17 @@ function validSelector(selector) {
   }
 }
 
-function showError(message) {
+function showStatus(message, isError = false) {
   status.textContent = message;
-  status.className = "error";
+  status.className = isError ? "error" : "";
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const matchSelector = $("match").value.trim();
   const hideSelector = $("hide").value.trim();
-  if (!validSelector(matchSelector)) return showError("The first selector isn't valid CSS.");
-  if (hideSelector && !validSelector(hideSelector)) return showError("The hide selector isn't valid CSS.");
+  if (!validSelector(matchSelector)) return showStatus("The first selector isn't valid CSS.", true);
+  if (hideSelector && !validSelector(hideSelector)) return showStatus("The hide selector isn't valid CSS.", true);
 
   const host = editing ? editing.host : currentHost;
   const fields = { matchSelector, mode: $("mode").value, text: $("text").value.trim(), scope: $("scope").value, hideSelector };
@@ -146,11 +168,10 @@ form.addEventListener("submit", async (event) => {
   await render();
 
   if (await granted.catch(() => false)) {
-    status.textContent = "Saved.";
-    status.className = "";
-    $("access").hidden = true;
+    showStatus("Saved.");
+    refreshAccess();
   } else {
-    showError("Saved, but the site access request was declined, so the rule won't run yet.");
+    showStatus("Saved, but the site access request was declined, so the rule won't run yet.", true);
     refreshAccess();
   }
 });
@@ -162,35 +183,76 @@ $("cancel").addEventListener("click", () => {
 
 async function refreshAccess() {
   if (mode !== "popup" || !currentHost) return;
-  $("access").hidden = await browser.permissions.contains({ origins: [patternFor(currentHost)] });
+  const hasRules = cachedRules.some((r) => r.host === currentHost);
+  $("access").hidden = !hasRules || (await browser.permissions.contains({ origins: [patternFor(currentHost)] }));
+}
+
+// Asks the page how many elements it is hiding; silent if Page Veil isn't running there.
+let statusTimer = null;
+function refreshSiteStatus(delay = 400) {
+  if (mode !== "popup" || currentTabId === null) return;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(async () => {
+    const line = $("site-status");
+    if (!$("site-on").checked) {
+      line.textContent = "Turned off on this site.";
+      return;
+    }
+    const reply = await browser.tabs.sendMessage(currentTabId, { type: "page-veil-status" }).catch(() => null);
+    if (!reply) line.textContent = "";
+    else line.textContent = reply.hidden === 1 ? "Hiding 1 element on this page." : `Hiding ${reply.hidden} elements on this page.`;
+  }, delay);
+}
+
+async function setSiteOn(on) {
+  const disabledHosts = (await getDisabledHosts()).filter((h) => h !== currentHost);
+  if (!on) disabledHosts.push(currentHost);
+  await browser.storage.local.set({ disabledHosts });
+  if (on) {
+    // Turning it back on doubles as "apply again": restart or re-run the script in this tab.
+    await browser.runtime.sendMessage({ type: "page-veil-apply", tabId: currentTabId }).catch(() => false);
+  }
+  refreshSiteStatus(on ? 400 : 0);
 }
 
 async function init() {
-  if (mode === "popup") {
-    $("manage").addEventListener("click", (e) => {
-      e.preventDefault();
-      browser.runtime.openOptionsPage();
-      window.close();
+  if (mode === "options") {
+    browser.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && (changes.rules || changes.disabledHosts)) render();
     });
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    const url = tab?.url ? new URL(tab.url) : null;
-    if (!url || !/^https?:$/.test(url.protocol)) {
-      $("unsupported").hidden = false;
-      return;
-    }
-    currentHost = url.hostname;
-    $("host").textContent = currentHost;
-    $("grant").addEventListener("click", () => browser.permissions.request({ origins: [patternFor(currentHost)] }).then(refreshAccess));
-    const hasRules = (await getRules()).some((r) => r.host === currentHost);
-    if (hasRules) await refreshAccess();
-    form.hidden = false;
+    render();
+    return;
   }
-  browser.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.rules) {
-      cachedRules = changes.rules.newValue || [];
-      if (mode === "options") render();
-    }
+
+  $("manage").addEventListener("click", (e) => {
+    e.preventDefault();
+    browser.runtime.openOptionsPage();
+    window.close();
   });
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  const url = tab?.url ? new URL(tab.url) : null;
+  if (!url || !/^https?:$/.test(url.protocol)) {
+    $("unsupported").hidden = false;
+    return;
+  }
+  currentHost = url.hostname;
+  currentTabId = tab.id;
+  $("host").textContent = currentHost;
+  $("grant").addEventListener("click", () => browser.permissions.request({ origins: [patternFor(currentHost)] }).then(refreshAccess));
+
+  const siteOn = $("site-on");
+  siteOn.checked = !(await getDisabledHosts()).includes(currentHost);
+  siteOn.addEventListener("change", () => setSiteOn(siteOn.checked));
+  $("switch-wrap").hidden = false;
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.rules) cachedRules = changes.rules.newValue || [];
+  });
+
+  await getRules();
+  form.hidden = false;
+  resetForm();
+  await refreshAccess();
   render();
 }
 
