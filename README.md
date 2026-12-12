@@ -62,7 +62,7 @@ A site needs at least one of them. Without a page-title selector (or a match), c
 **See what clipvault already has (optional):** with a token, the icon shows what clipvault knows about the video on a site with selectors as soon as the page loads, before you click anything:
 
 - **✓** (green): already in the library, or downloaded before and still there. Hover for where.
-- **↓** (blue): in clipvault's queue or downloading.
+- **↓** (blue): on its way into clipvault: in its queue, downloading, waiting to be encoded or encoding; or another link to the same video (by name) is.
 - **↺** (orange): downloaded before, but no longer where it was put.
 - No badge: new to clipvault (hover for the name it would get), or clipvault isn't running.
 - **?** (grey): clipvault refused the token. Make a new one.

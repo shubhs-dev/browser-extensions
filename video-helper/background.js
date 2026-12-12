@@ -289,7 +289,16 @@ async function checkTab(tabId) {
   await setBadge(tabId, badgeFor(answer));
 }
 
-function badgeFor({ name, same_as: sameAs, seen, active }) {
+// What a download of the page is doing, as clipvault's check reports it.
+const ACTIVE_WHAT = {
+  naming: "In clipvault's queue, waiting for a name",
+  queued: "In clipvault's queue",
+  downloading: "Downloading in clipvault",
+  waiting: "Downloaded, waiting for clipvault to encode it",
+  encoding: "Being encoded by clipvault",
+};
+
+function badgeFor({ name, same_as: sameAs, seen, active, on_the_way: onTheWay = [] }) {
   const inLibrary = sameAs.length > 0;
   const present = seen.find((s) => s.present);
   if (inLibrary || present) {
@@ -299,8 +308,12 @@ function badgeFor({ name, same_as: sameAs, seen, active }) {
     return { text: "✓", color: "#2ac3a2", title: lines.join("\n") };
   }
   if (active.length) {
-    const what = active[0].status === "downloading" ? "Downloading in clipvault" : "In clipvault's queue";
+    const what = ACTIVE_WHAT[active[0].status] ?? "In clipvault's queue";
     return { text: "↓", color: "#0060df", title: `${what}${active[0].name ? `: ${active[0].name}` : ""}` };
+  }
+  // Another link, the same video by name, on its way in.
+  if (onTheWay.length) {
+    return { text: "↓", color: "#0060df", title: `On its way into clipvault (another link): ${onTheWay[0].name}` };
   }
   if (seen.length) {
     const last = seen[0];
