@@ -1,0 +1,66 @@
+// Keeps the content script registered on exactly the hosts that have enabled rules
+// and that the user has granted access to.
+const SCRIPT_ID = "page-veil";
+const JS = ["content/hide.js"];
+const CSS = ["content/hide.css"];
+
+const patternFor = (host) => `*://${host}/*`;
+
+async function grantedPatterns() {
+  const { rules = [] } = await browser.storage.local.get("rules");
+  const hosts = [...new Set(rules.filter((r) => r.enabled !== false).map((r) => r.host))];
+  const patterns = [];
+  for (const host of hosts) {
+    const pattern = patternFor(host);
+    if (await browser.permissions.contains({ origins: [pattern] })) patterns.push(pattern);
+  }
+  return patterns;
+}
+
+// Registrations persist across restarts (the default), so they survive the add-on being
+// disabled and re-enabled; startup still re-syncs in case permissions changed meanwhile.
+async function register() {
+  const patterns = await grantedPatterns();
+  const existing = await browser.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID] });
+  if (existing.length) await browser.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] });
+  if (patterns.length) {
+    await browser.scripting.registerContentScripts([
+      { id: SCRIPT_ID, matches: patterns, js: JS, css: CSS, runAt: "document_idle" },
+    ]);
+  }
+  return patterns;
+}
+
+// Also inject into tabs that are already open, so a new rule works without a reload.
+// hide.js guards against running twice in one page.
+async function injectOpenTabs(patterns) {
+  if (!patterns.length) return;
+  const tabs = await browser.tabs.query({ url: patterns });
+  for (const tab of tabs) {
+    try {
+      await browser.scripting.insertCSS({ target: { tabId: tab.id }, files: CSS });
+      await browser.scripting.executeScript({ target: { tabId: tab.id }, files: JS });
+    } catch {
+      // Tab not scriptable (e.g. still loading or a privileged page); the registration covers it next load.
+    }
+  }
+}
+
+let queue = Promise.resolve();
+function sync({ inject = false } = {}) {
+  queue = queue
+    .then(async () => {
+      const patterns = await register();
+      if (inject) await injectOpenTabs(patterns);
+    })
+    .catch((e) => console.error("Page Veil sync failed:", e));
+  return queue;
+}
+
+browser.runtime.onStartup.addListener(() => sync());
+browser.runtime.onInstalled.addListener(() => sync({ inject: true }));
+browser.permissions.onAdded.addListener(() => sync({ inject: true }));
+browser.permissions.onRemoved.addListener(() => sync());
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.rules) sync({ inject: true });
+});

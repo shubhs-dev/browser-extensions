@@ -7,6 +7,7 @@ Personal browser extensions, Firefox first. Each folder is a standalone extensio
 | [`video-helper`](#video-helper) | Toolbar button that sends a video page to clipvault, or copies the page URL plus the text of a chosen element |
 | [`epoch-converter`](#epoch-converter) | Right-click a selected epoch timestamp to see it as an ISO 8601 date |
 | [`hide-shorts`](#hide-shorts) | Hides the Shorts entries and Shorts videos on YouTube |
+| [`page-veil`](#page-veil) | Hides elements on a site when another element matches a selector and contains (or equals) a search term |
 
 ## Installing
 
@@ -83,6 +84,23 @@ Some pages don't let extensions add anything to them, such as Firefox's PDF view
 ### hide-shorts
 
 Hides YouTube Shorts: the Shorts entry in the side menu and the mini side menu, and Shorts videos in video grids. It re-checks the page whenever YouTube changes it, so Shorts stay hidden as you browse. There's nothing to set up.
+
+### page-veil
+
+Hides parts of a page on the sites you choose, based on rules you set per site. It keeps hiding as the page loads more content, for example on infinite scroll.
+
+**Add a rule:** On the site, click the Page Veil toolbar button and fill in:
+
+- **Find elements matching:** a CSS selector, for example `.post .author`.
+- **whose text contains / equals:** the search term. Matching ignores case and extra whitespace. Leave it blank to match any text.
+- **then hide:** what to hide when an element matches:
+  - **the closest ancestor matching** a selector, for example `.post` hides the whole post around a matching author.
+  - **every element on the page matching** a selector, for example a banner elsewhere on the page.
+  - Leave the selector blank to hide the matched element itself.
+
+The first rule for a site asks for permission to access that site. Page Veil runs only on sites you have allowed. Rules apply immediately in open tabs.
+
+**Manage rules:** Each rule in the popup has a checkbox to turn it on or off, plus **Edit** and **Delete**. **All sites…** (or `about:addons` → **Page Veil** → **Preferences**) lists the rules for every site. Rules are stored per hostname (`www.example.com` and `example.com` are separate sites) in the extension's local storage, so they're lost if you remove the extension.
 
 ## Development
 
