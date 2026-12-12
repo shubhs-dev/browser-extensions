@@ -5,15 +5,18 @@ const form = $("form");
 const status = $("status");
 let currentHost = null; // popup: the active tab's hostname
 let editing = null; // rule being edited, or null for a new one
+let cachedRules = []; // kept current so a save can start without an await (see submit)
 
 const patternFor = (host) => `*://${host}/*`;
 
 async function getRules() {
   const { rules = [] } = await browser.storage.local.get("rules");
+  cachedRules = rules;
   return rules;
 }
 
 function setRules(rules) {
+  cachedRules = rules;
   return browser.storage.local.set({ rules });
 }
 
@@ -129,16 +132,16 @@ form.addEventListener("submit", async (event) => {
   if (hideSelector && !validSelector(hideSelector)) return showError("The hide selector isn't valid CSS.");
 
   const host = editing ? editing.host : currentHost;
-  // Ask for site access synchronously, inside the click, before any await.
-  const granted = browser.permissions.request({ origins: [patternFor(host)] });
-
   const fields = { matchSelector, mode: $("mode").value, text: $("text").value.trim(), scope: $("scope").value, hideSelector };
-  const rules = await getRules();
-  if (editing) {
-    await setRules(rules.map((r) => (r.id === editing.id ? { ...r, ...fields } : r)));
-  } else {
-    await setRules([...rules, { id: crypto.randomUUID(), host, enabled: true, ...fields }]);
-  }
+  // Start both calls before any await: the permission request must run inside the click, and
+  // Firefox may close the popup when its prompt opens, so the save has to be under way by then.
+  const granted = browser.permissions.request({ origins: [patternFor(host)] });
+  const saved = setRules(
+    editing
+      ? cachedRules.map((r) => (r.id === editing.id ? { ...r, ...fields } : r))
+      : [...cachedRules, { id: crypto.randomUUID(), host, enabled: true, ...fields }],
+  );
+  await saved;
   resetForm();
   await render();
 
@@ -181,11 +184,13 @@ async function init() {
     const hasRules = (await getRules()).some((r) => r.host === currentHost);
     if (hasRules) await refreshAccess();
     form.hidden = false;
-  } else {
-    browser.storage.onChanged.addListener((changes, area) => {
-      if (area === "local" && changes.rules) render();
-    });
   }
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.rules) {
+      cachedRules = changes.rules.newValue || [];
+      if (mode === "options") render();
+    }
+  });
   render();
 }
 

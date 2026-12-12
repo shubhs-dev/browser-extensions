@@ -17,13 +17,15 @@ async function grantedPatterns() {
   return patterns;
 }
 
+// Registrations persist across restarts (the default), so they survive the add-on being
+// disabled and re-enabled; startup still re-syncs in case permissions changed meanwhile.
 async function register() {
   const patterns = await grantedPatterns();
   const existing = await browser.scripting.getRegisteredContentScripts({ ids: [SCRIPT_ID] });
   if (existing.length) await browser.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] });
   if (patterns.length) {
     await browser.scripting.registerContentScripts([
-      { id: SCRIPT_ID, matches: patterns, js: JS, css: CSS, runAt: "document_idle", persistAcrossSessions: false },
+      { id: SCRIPT_ID, matches: patterns, js: JS, css: CSS, runAt: "document_idle" },
     ]);
   }
   return patterns;
