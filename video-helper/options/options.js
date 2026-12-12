@@ -5,6 +5,7 @@ const form = document.getElementById("form");
 const rows = document.getElementById("rows");
 const status = document.getElementById("status");
 const clipvaultUrl = document.getElementById("clipvault-url");
+const tokenInput = document.getElementById("token");
 
 function showStatus(message, isError = false) {
   status.textContent = message;
@@ -109,9 +110,22 @@ form.addEventListener("submit", async (event) => {
     selectors[host] = site;
   }
 
-  await browser.storage.local.set({ selectors, click, clipvaultUrl: address });
+  // Checks need to reach clipvault and read the sites. Firefox asks only in answer to a click,
+  // so this comes before anything else is awaited.
+  const token = tokenInput.value.trim();
+  let granted = true;
+  if (token) {
+    try {
+      granted = await browser.permissions.request({ origins: checkOrigins(address, Object.keys(selectors)) });
+    } catch (err) {
+      console.warn("Video Helper: permission request failed", err);
+      granted = false;
+    }
+  }
+
+  await browser.storage.local.set({ selectors, click, clipvaultUrl: address, token });
   clipvaultUrl.value = address;
-  showStatus("Saved");
+  showStatus(granted ? "Saved" : "Saved, but without Firefox's permission the icon can't check pages", !granted);
 });
 
 document.getElementById("add").addEventListener("click", () => {
@@ -122,6 +136,7 @@ document.getElementById("add").addEventListener("click", () => {
   const settings = await getSettings();
   form.elements.click.value = settings.click;
   clipvaultUrl.value = settings.clipvaultUrl;
+  tokenInput.value = settings.token;
 
   const selectors = await getSelectors();
   for (const [host, site] of Object.entries(selectors).sort(([a], [b]) => a.localeCompare(b))) {

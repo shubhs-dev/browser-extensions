@@ -19,6 +19,12 @@
     </label>
     <p class="hint">Send opens clipvault's Add page with the page's link and title filled in, in an open clipvault tab if there is one. The title is the page-title selector's text below, or the tab's title on a site without one.</p>
 
+    <label class="field">
+      <span>clipvault token</span>
+      <input type="password" id="token" spellcheck="false" autocomplete="off" placeholder="Make one in clipvault's Settings">
+    </label>
+    <p class="hint">With a token, on each site below the icon shows what clipvault knows about the video as it loads: <b>✓</b> already in the library, <b>↓</b> in the queue, <b>↺</b> downloaded before but no longer there. Make it in clipvault's Settings → Browser extension. Saving asks Firefox to let the extension reach clipvault and read those sites.</p>
+
     <h1>CSS selectors per site</h1>
     <p class="hint"><b>Page title</b>: the first matching element is copied after the URL, separated by a space, and sent to clipvault for it to split into people, title and collection.</p>
     <p class="hint"><b>People</b>, <b>Title</b>, <b>Collection</b> (optional, send only): read those fields on their own, and clipvault uses them over what it gets from the page title. People takes every matching element, one per person; the others take the first. <code>www.</code> is ignored in hostnames.</p>

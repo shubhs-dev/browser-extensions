@@ -35,10 +35,28 @@ const DEFAULT_CLICK = "send";
 // clipvault's address; the Tailscale address goes here later.
 const DEFAULT_CLIPVAULT_URL = "http://localhost:8642";
 
+// `token`: clipvault's extension token (its Settings → Browser extension), for checking pages
+// against the library; "" for none, and then nothing is checked.
 async function getSettings() {
-  const { click = DEFAULT_CLICK, clipvaultUrl = DEFAULT_CLIPVAULT_URL } =
-    await browser.storage.local.get(["click", "clipvaultUrl"]);
-  return { click, clipvaultUrl };
+  const { click = DEFAULT_CLICK, clipvaultUrl = DEFAULT_CLIPVAULT_URL, token = "" } =
+    await browser.storage.local.get(["click", "clipvaultUrl", "token"]);
+  return { click, clipvaultUrl, token };
+}
+
+// The match patterns the checks need: clipvault's address (to ask it) and each site with
+// selectors (to read the page as it loads, not only after a click). A pattern can't name a
+// port; Firefox matches any.
+function checkOrigins(clipvaultUrl, hosts) {
+  const origins = [];
+  const base = normalizeClipvaultUrl(clipvaultUrl);
+  if (base) {
+    const { protocol, hostname } = new URL(base);
+    origins.push(`${protocol}//${hostname}/*`);
+  }
+  for (const host of hosts) {
+    origins.push(`*://${host}/*`, `*://*.${host}/*`);
+  }
+  return origins;
 }
 
 // An http(s) address with nothing after the host and port; null if it isn't one.

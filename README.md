@@ -59,6 +59,16 @@ Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or c
 
 A site needs at least one of them. Without a page-title selector (or a match), clipvault gets the tab's title, and Copy copies only the URL. The optional fields need clipvault 0.5.3 or newer; an older one ignores them.
 
+**See what clipvault already has (optional):** with a token, the icon shows what clipvault knows about the video on a site with selectors as soon as the page loads, before you click anything:
+
+- **✓** (green): already in the library, or downloaded before and still there. Hover for where.
+- **↓** (blue): in clipvault's queue or downloading.
+- **↺** (orange): downloaded before, but no longer where it was put.
+- No badge: new to clipvault (hover for the name it would get), or clipvault isn't running.
+- **?** (grey): clipvault refused the token. Make a new one.
+
+To set it up, open clipvault's **Settings → Browser extension**, click **Make a token** and copy it. Paste it into **clipvault token** in Video Helper's preferences and click **Save**. Firefox then asks to let the extension reach clipvault and read your sites with selectors; without that, the icon can only check after a click. The token can only ask clipvault, never change anything, and **Revoke** in clipvault's Settings ends it. Needs clipvault 0.5.6 or newer.
+
 YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title, as its page-title selector. To see, edit or remove all saved sites, open `about:addons` → **Video Helper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
 
 To find a selector on another site, right-click the element, choose **Inspect**, then right-click the highlighted node in DevTools and choose **Copy → CSS Selector**.

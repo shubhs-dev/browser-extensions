@@ -188,12 +188,124 @@ function hostOf(url) {
   }
 }
 
+// A click's result for two seconds, then the page's check again (which a send may have changed).
 async function flashBadge(tabId, text, color, title) {
-  await browser.action.setBadgeBackgroundColor({ tabId, color });
-  await browser.action.setBadgeText({ tabId, text });
-  await browser.action.setTitle({ tabId, title });
-  setTimeout(() => {
-    browser.action.setBadgeText({ tabId, text: "" });
-    browser.action.setTitle({ tabId, title: null });
+  await setBadge(tabId, { text, color, title });
+  setTimeout(async () => {
+    await setBadge(tabId, null);
+    try {
+      scheduleCheck(await browser.tabs.get(tabId), 0);
+    } catch {
+      // The tab closed meanwhile.
+    }
   }, 2000);
+}
+
+// null clears the tab's badge and tooltip.
+async function setBadge(tabId, badge) {
+  if (badge) {
+    await browser.action.setBadgeBackgroundColor({ tabId, color: badge.color });
+    await browser.action.setBadgeText({ tabId, text: badge.text });
+    await browser.action.setTitle({ tabId, title: badge.title });
+  } else {
+    await browser.action.setBadgeText({ tabId, text: "" });
+    await browser.action.setTitle({ tabId, title: null });
+  }
+}
+
+// ── Checking pages against clipvault ──
+// On a site with selectors, with a token set: as a page loads (or a single-page site moves to
+// another video), ask clipvault's `/api/check` what it knows, and show it on the icon:
+//   ✓ green   in the library (a video with the same name), or downloaded before and still there
+//   ↓ blue    in clipvault's queue
+//   ↺ amber   downloaded before, but no longer where it was put
+// Nothing known, no token, or clipvault unreachable: no badge.
+
+const CHECK_DELAY = 1200; // ms after the last change: a single-page site updates in steps
+const pending = new Map(); // tabId → timer
+
+browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" || changeInfo.url || changeInfo.title) {
+    scheduleCheck(tab, CHECK_DELAY);
+  }
+});
+browser.tabs.onRemoved.addListener((tabId) => {
+  clearTimeout(pending.get(tabId));
+  pending.delete(tabId);
+});
+
+function scheduleCheck(tab, delay) {
+  clearTimeout(pending.get(tab.id));
+  pending.set(tab.id, setTimeout(() => {
+    pending.delete(tab.id);
+    checkTab(tab.id).catch((err) => console.warn("Video Helper: check failed", err));
+  }, delay));
+}
+
+async function checkTab(tabId) {
+  const tab = await browser.tabs.get(tabId);
+  const host = hostOf(tab.url);
+  const { clipvaultUrl, token } = await getSettings();
+  const base = normalizeClipvaultUrl(clipvaultUrl);
+  const selectors = host ? (await getSelectors())[host] : undefined;
+  if (!token || !base || !selectors || tab.url.startsWith(base)) {
+    await setBadge(tabId, null);
+    return;
+  }
+
+  // Without permission for the site, the page can't be read before a click: the tab's
+  // title stands in, as it does for a send.
+  const { texts } = await readPage(tab);
+  const params = new URLSearchParams({ url: tab.url, title: texts.page || tab.title || "" });
+  const named = { people: texts.people, video_title: texts.title, collection: texts.collection };
+  for (const [param, value] of Object.entries(named)) {
+    if (value) params.set(param, value);
+  }
+
+  let answer;
+  try {
+    const res = await fetch(`${base}/api/check?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (res.status === 401) {
+      await setBadge(tabId, { text: "?", color: "#8f8f9d",
+        title: "clipvault refused the token: make a new one in its Settings and paste it here" });
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    answer = await res.json();
+  } catch (err) {
+    // clipvault isn't running or reachable: say nothing rather than something wrong.
+    console.warn("Video Helper: clipvault didn't answer", err);
+    await setBadge(tabId, null);
+    return;
+  }
+
+  // The tab moved on while clipvault answered: that page's check will follow.
+  const now = await browser.tabs.get(tabId).catch(() => null);
+  if (!now || now.url !== tab.url) return;
+  await setBadge(tabId, badgeFor(answer));
+}
+
+function badgeFor({ name, same_as: sameAs, seen, active }) {
+  const inLibrary = sameAs.length > 0;
+  const present = seen.find((s) => s.present);
+  if (inLibrary || present) {
+    const lines = ["Already in clipvault"];
+    for (const path of sameAs) lines.push(`• ${path}`);
+    if (present) lines.push(`Downloaded ${present.added_at.slice(0, 10)}: ${present.where}`);
+    return { text: "✓", color: "#2ac3a2", title: lines.join("\n") };
+  }
+  if (active.length) {
+    const what = active[0].status === "downloading" ? "Downloading in clipvault" : "In clipvault's queue";
+    return { text: "↓", color: "#0060df", title: `${what}${active[0].name ? `: ${active[0].name}` : ""}` };
+  }
+  if (seen.length) {
+    const last = seen[0];
+    return { text: "↺", color: "#ff9400",
+      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer where it was put` };
+  }
+  return name ? { text: "", color: "#2ac3a2", title: `New to clipvault: would be ${name}` } : null;
 }
