@@ -46,6 +46,15 @@
           "update_hash": "sha256:19a1620329a34c9553d682c4387d84cf95f7044485b21b27404fcdcc221891cc"
         }
       ]
+    },
+    "page-veil@shubhs-dev": {
+      "updates": [
+        {
+          "version": "1.0.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/page-veil-v1.0.0/page-veil-1.0.0.xpi",
+          "update_hash": "sha256:e7ee6c8a388c2af69d830233e82346743d22333c82d2ec26f79b9e88d1f72799"
+        }
+      ]
     }
   }
 }
