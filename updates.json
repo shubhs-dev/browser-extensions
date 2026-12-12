@@ -45,6 +45,11 @@
           "version": "1.4.0",
           "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.4.0/video-helper-1.4.0.xpi",
           "update_hash": "sha256:ec93842d0ccf5992db9b981b6ea3a6eaa08d8720ef9059164895514cb1ce7312"
+        },
+        {
+          "version": "1.5.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.5.0/video-helper-1.5.0.xpi",
+          "update_hash": "sha256:680402cda5ee0a1458e2d969053ed23852efc98c626de4c52b3e7e8adb7a8bbe"
         }
       ]
     },
