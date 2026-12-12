@@ -42,15 +42,24 @@ Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or c
 
 **Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Video Helper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
 
-- **Send to clipvault** (the default) opens clipvault's Downloads with the page's link and title filled in, next to the current tab, or in a clipvault tab that's already open. Check the name and click **Add to queue**. The title is the selector's text (below), or the tab's title on a site without one. clipvault's address is a setting too, `http://localhost:8642` unless changed.
+- **Send to clipvault** (the default) opens clipvault's Add page with the page's link and title (and any people, title or collection read on their own) filled in, next to the current tab, or in a clipvault tab that's already open. Check the name and click **Add to queue**. The title is the page-title selector's text (below), or the tab's title on a site without one. clipvault's address is a setting too, `http://localhost:8642` unless changed.
 - **Copy URL + title** copies `<page URL> <element text>`. The badge shows the result:
   - **✓** (green): the URL and the text were copied.
   - **!** (orange): no selector is set for this site, or nothing matched it, so only the URL was copied.
   - **✗** (red): the clipboard write failed.
 
-**Choose the element (per site):** Right-click the toolbar icon and choose **Set CSS selector for this site…**. A settings tab opens with the current site's hostname filled in. Enter a CSS selector and click **Save**. Each hostname has its own selector (`www.` is ignored), and the extension copies the text of the first matching element, joined into a single line. On a site with no selector, only the URL is copied.
+**Choose the elements (per site):** Right-click the toolbar icon and choose **Set CSS selectors for this site…**. A settings tab opens with the current site's hostname filled in. Enter the selectors and click **Save**. Each hostname has its own (`www.` is ignored), and each element's text is joined into a single line:
 
-YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title. To see, edit or remove all saved sites, open `about:addons` → **Video Helper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
+| Selector | Used for |
+|---|---|
+| **Page title** | Copied after the URL, and sent to clipvault as the page title, which it splits into people, title and collection. The first matching element. |
+| **People** (optional) | Sent to clipvault as the people, over what the split gives. Every matching element, one per person, joined with `, `. |
+| **Title** (optional) | Sent to clipvault as the video's title, over what the split gives. The first matching element. |
+| **Collection** (optional) | Sent to clipvault as the collection, over what the split gives. The first matching element. |
+
+A site needs at least one of them. Without a page-title selector (or a match), clipvault gets the tab's title, and Copy copies only the URL. The optional fields need clipvault 0.5.3 or newer; an older one ignores them.
+
+YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title, as its page-title selector. To see, edit or remove all saved sites, open `about:addons` → **Video Helper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
 
 To find a selector on another site, right-click the element, choose **Inspect**, then right-click the highlighted node in DevTools and choose **Copy → CSS Selector**.
 

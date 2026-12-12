@@ -14,15 +14,25 @@ h1 {
   margin: 0 0 12px;
 }
 
-.grid {
+.site {
+  border: 1px solid ThreeDLightShadow;
+  border-radius: 4px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.site-head {
   display: grid;
-  grid-template-columns: 1fr 2fr auto;
+  grid-template-columns: 1fr auto;
   gap: 6px;
   margin-bottom: 6px;
 }
 
-.grid.header {
-  font-weight: 600;
+.selectors {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 input {

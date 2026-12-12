@@ -1,5 +1,5 @@
-// Loaded after defaults.js, which defines normalizeHost, getSelectors, getSettings and
-// normalizeClipvaultUrl.
+// Loaded after defaults.js, which defines SELECTOR_FIELDS, normalizeHost, getSelectors,
+// getSettings and normalizeClipvaultUrl.
 
 const form = document.getElementById("form");
 const rows = document.getElementById("rows");
@@ -20,33 +20,52 @@ function isValidSelector(sel) {
   }
 }
 
-function addRow(host = "", selector = "") {
+const FIELD_LABELS = { page: "Page title", people: "People", title: "Title", collection: "Collection" };
+const FIELD_PLACEHOLDERS = { page: "h1.title", people: ".cast a", title: "h2.video-title", collection: ".channel-name" };
+
+function textInput(className, placeholder, value) {
+  const input = document.createElement("input");
+  input.className = className;
+  input.type = "text";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.placeholder = placeholder;
+  input.value = value;
+  return input;
+}
+
+// Gives each selector input its own id, for its label.
+let rowCount = 0;
+
+// One site: its hostname and a selector for each field.
+function addRow(host = "", selectors = {}) {
   const row = document.createElement("div");
-  row.className = "grid";
+  row.className = "site";
 
-  const hostInput = document.createElement("input");
-  hostInput.className = "host";
-  hostInput.placeholder = "example.com";
-  hostInput.value = host;
-
-  const selectorInput = document.createElement("input");
-  selectorInput.className = "selector";
-  selectorInput.placeholder = "h1.title";
-  selectorInput.value = selector;
-
-  for (const input of [hostInput, selectorInput]) {
-    input.type = "text";
-    input.spellcheck = false;
-    input.autocomplete = "off";
-  }
-
+  const head = document.createElement("div");
+  head.className = "site-head";
+  const hostInput = textInput("host", "example.com", host);
+  hostInput.setAttribute("aria-label", "Hostname");
   const remove = document.createElement("button");
   remove.type = "button";
   remove.textContent = "Remove";
   remove.title = "Remove (takes effect on Save)";
   remove.addEventListener("click", () => row.remove());
+  head.append(hostInput, remove);
 
-  row.append(hostInput, selectorInput, remove);
+  const grid = document.createElement("div");
+  grid.className = "selectors";
+  for (const field of SELECTOR_FIELDS) {
+    const label = document.createElement("label");
+    label.textContent = FIELD_LABELS[field];
+    const input = textInput(`selector-${field}`, FIELD_PLACEHOLDERS[field], selectors[field] ?? "");
+    input.dataset.field = field;
+    input.id = `selector-${field}-${++rowCount}`;
+    label.htmlFor = input.id;
+    grid.append(label, input);
+  }
+
+  row.append(head, grid);
   rows.append(row);
   return row;
 }
@@ -64,21 +83,30 @@ form.addEventListener("submit", async (event) => {
 
   for (const row of rows.children) {
     const host = normalizeHost(row.querySelector(".host").value);
-    const selector = row.querySelector(".selector").value.trim();
-    if (!host && !selector) continue;
+    const site = {};
+    for (const input of row.querySelectorAll("[data-field]")) {
+      site[input.dataset.field] = input.value.trim();
+    }
+    const set = SELECTOR_FIELDS.filter((f) => site[f]);
+    if (!host && !set.length) continue;
     if (!host) {
       showStatus("Every selector needs a hostname", true);
       return;
     }
-    if (!selector || !isValidSelector(selector)) {
-      showStatus(`Invalid CSS selector for ${host}`, true);
+    if (!set.length) {
+      showStatus(`Set at least one selector for ${host}`, true);
+      return;
+    }
+    const invalid = set.find((f) => !isValidSelector(site[f]));
+    if (invalid) {
+      showStatus(`Invalid ${FIELD_LABELS[invalid]} selector for ${host}`, true);
       return;
     }
     if (host in selectors) {
       showStatus(`${host} is listed twice`, true);
       return;
     }
-    selectors[host] = selector;
+    selectors[host] = site;
   }
 
   await browser.storage.local.set({ selectors, click, clipvaultUrl: address });
@@ -96,8 +124,8 @@ document.getElementById("add").addEventListener("click", () => {
   clipvaultUrl.value = settings.clipvaultUrl;
 
   const selectors = await getSelectors();
-  for (const [host, selector] of Object.entries(selectors).sort()) {
-    addRow(host, selector);
+  for (const [host, site] of Object.entries(selectors).sort(([a], [b]) => a.localeCompare(b))) {
+    addRow(host, site);
   }
 
   // Opened from the toolbar context menu: focus (or create) the current site's row.
@@ -106,7 +134,7 @@ document.getElementById("add").addEventListener("click", () => {
     const host = normalizeHost(requested);
     const existing = [...rows.children].find((r) => r.querySelector(".host").value === host);
     const row = existing ?? addRow(host);
-    row.querySelector(".selector").focus();
+    row.querySelector(".selector-page").focus();
   } else if (!rows.children.length) {
     addRow();
   }

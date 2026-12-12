@@ -17,15 +17,11 @@
       <span>clipvault address</span>
       <input type="url" id="clipvault-url" spellcheck="false" autocomplete="off" placeholder="http://localhost:8642">
     </label>
-    <p class="hint">Send opens clipvault's Downloads with the page's link and title filled in, in an open clipvault tab if there is one. The title is the selector's text below, or the tab's title on a site without one.</p>
+    <p class="hint">Send opens clipvault's Add page with the page's link and title filled in, in an open clipvault tab if there is one. The title is the page-title selector's text below, or the tab's title on a site without one.</p>
 
-    <h1>CSS selector per site</h1>
-    <p class="hint">On each site, the first element matching its selector is copied after the URL, separated by a space. <code>www.</code> is ignored in hostnames.</p>
-    <div class="grid header">
-      <span>Hostname</span>
-      <span>CSS selector</span>
-      <span></span>
-    </div>
+    <h1>CSS selectors per site</h1>
+    <p class="hint"><b>Page title</b>: the first matching element is copied after the URL, separated by a space, and sent to clipvault for it to split into people, title and collection.</p>
+    <p class="hint"><b>People</b>, <b>Title</b>, <b>Collection</b> (optional, send only): read those fields on their own, and clipvault uses them over what it gets from the page title. People takes every matching element, one per person; the others take the first. <code>www.</code> is ignored in hostnames.</p>
     <div id="rows"></div>
     <div class="row">
       <button type="button" id="add">Add site</button>

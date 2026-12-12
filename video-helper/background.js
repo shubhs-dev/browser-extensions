@@ -1,5 +1,5 @@
-// Loaded after defaults.js, which defines DEFAULT_SELECTORS, normalizeHost, getSelectors,
-// getSettings and normalizeClipvaultUrl.
+// Loaded after defaults.js, which defines SELECTOR_FIELDS, DEFAULT_SELECTORS, normalizeHost,
+// getSelectors, getSettings and normalizeClipvaultUrl.
 
 const MENU_CONFIGURE = "configure-selector";
 // The action a toolbar click doesn't do (copy when a click sends, and the other way round).
@@ -31,7 +31,7 @@ async function setUpMenus() {
   });
   browser.menus.create({
     id: MENU_CONFIGURE,
-    title: "Set CSS selector for this site…",
+    title: "Set CSS selectors for this site…",
     contexts: ["action"],
   });
   await browser.action.setTitle({ title: LABELS[click] });
@@ -67,36 +67,48 @@ function run(action, tab) {
   return action === "send" ? sendToClipvault(tab) : copy(tab);
 }
 
-// The text of the site's selector, collapsed into one line ("" when there's none).
-async function readSelectorText(tab) {
+// The text of each of the site's selectors, each collapsed into one line ("" when it has no
+// selector or nothing matched). `selector` is the page-title selector, for the copy's badge.
+async function readPage(tab) {
   const host = hostOf(tab.url);
-  const selector = host ? (await getSelectors())[host] : undefined;
+  const selectors = host ? (await getSelectors())[host] : undefined;
+  const texts = Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, ""]));
 
-  let text = null;
-  if (selector) {
+  if (selectors && SELECTOR_FIELDS.some((f) => selectors[f])) {
     try {
       const [result] = await browser.scripting.executeScript({
         target: { tabId: tab.id },
-        func: (sel) => {
-          const el = document.querySelector(sel);
-          return el ? el.innerText : null;
+        func: (sels) => {
+          const oneLine = (el) => el.innerText.replace(/\s+/g, " ").trim();
+          const out = {};
+          for (const [field, sel] of Object.entries(sels)) {
+            if (!sel) continue;
+            if (field === "people") {
+              // One element per person: every match, each name once.
+              const names = [...document.querySelectorAll(sel)].map(oneLine).filter(Boolean);
+              out[field] = [...new Set(names)].join(", ");
+            } else {
+              const el = document.querySelector(sel);
+              out[field] = el ? oneLine(el) : "";
+            }
+          }
+          return out;
         },
-        args: [selector],
+        args: [selectors],
       });
-      text = result?.result ?? null;
+      Object.assign(texts, result?.result ?? {});
     } catch (err) {
       // Privileged pages (about:, addons.mozilla.org) block injection; fall back to URL only.
       console.warn("Video Helper: could not read page", err);
     }
   }
 
-  // Collapse newlines/indentation so the result is a single line.
-  const cleaned = text ? text.replace(/\s+/g, " ").trim() : "";
-  return { host, selector, cleaned };
+  return { host, selector: selectors?.page ?? "", texts };
 }
 
 async function copy(tab) {
-  const { host, selector, cleaned } = await readSelectorText(tab);
+  const { host, selector, texts } = await readPage(tab);
+  const cleaned = texts.page;
   const output = cleaned ? `${tab.url} ${cleaned}` : tab.url;
 
   try {
@@ -118,7 +130,8 @@ async function copy(tab) {
 }
 
 // Open clipvault's Add page with the link and title filled in (clipvault's
-// `/add#send?url=…&title=…`), in an open clipvault tab when there is one. The values go
+// `/add#send?url=…&title=…`, plus `people`, `video_title` and `collection` when the site's
+// selectors read them), in an open clipvault tab when there is one. The values go
 // in the fragment, so a reused tab only changes its hash: clipvault isn't reloaded, and asks
 // before replacing a link it hasn't added yet.
 async function sendToClipvault(tab) {
@@ -134,9 +147,14 @@ async function sendToClipvault(tab) {
   }
 
   // Without a selector (or a match), the tab's own title: clipvault splits it either way.
-  const { cleaned } = await readSelectorText(tab);
-  const title = cleaned || tab.title || "";
+  const { texts } = await readPage(tab);
+  const title = texts.page || tab.title || "";
   const params = new URLSearchParams({ url: tab.url, title });
+  // Read on their own, these win over clipvault's split for their fields.
+  const named = { people: texts.people, video_title: texts.title, collection: texts.collection };
+  for (const [param, value] of Object.entries(named)) {
+    if (value) params.set(param, value);
+  }
   const fragment = `#send?${params}`;
 
   // A match pattern can't name a port: ask by host, then keep clipvault's own origin.

@@ -1,8 +1,14 @@
 // Shared by the background script and the options page.
 
+// A site's selectors. `page` is the page title (copied after the URL, and sent to clipvault for
+// it to split into people, title and collection); `people`, `title` and `collection` read
+// those fields on their own, and clipvault takes them over what the split gives. Any may be "".
+// people takes every matching element (one per person); the others take the first.
+const SELECTOR_FIELDS = ["page", "people", "title", "collection"];
+
 // Seeded into storage on first install; keyed by normalized hostname.
 const DEFAULT_SELECTORS = {
-  "youtube.com": "h1.ytd-watch-metadata",
+  "youtube.com": { page: "h1.ytd-watch-metadata", people: "", title: "", collection: "" },
 };
 
 // "www.youtube.com" and "youtube.com" share one entry.
@@ -10,9 +16,17 @@ function normalizeHost(host) {
   return host.trim().toLowerCase().replace(/^www\./, "");
 }
 
+// One stored entry → { page, people, title, collection }. Before 1.3.0 an entry was the page
+// selector alone, a string.
+function siteSelectors(entry) {
+  const value = typeof entry === "string" ? { page: entry } : (entry ?? {});
+  return Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, typeof value[f] === "string" ? value[f] : ""]));
+}
+
+// Hostname → { page, people, title, collection }.
 async function getSelectors() {
   const { selectors = {} } = await browser.storage.local.get("selectors");
-  return selectors;
+  return Object.fromEntries(Object.entries(selectors).map(([host, entry]) => [host, siteSelectors(entry)]));
 }
 
 // What a toolbar click does: "send" (to clipvault) or "copy"; the other is in the icon's
