@@ -5,10 +5,17 @@
 // those fields on their own, and clipvault takes them over what the split gives. Any may be "".
 // people takes every matching element (one per person); the others take the first.
 const SELECTOR_FIELDS = ["page", "people", "title", "collection"];
+// `listing` is apart from those: on a channel, search or other listing page, the links to
+// videos, each marked with what clipvault knows about it (content/listing.js). Never read as text.
+const LISTING_FIELD = "listing";
+const SITE_FIELDS = [...SELECTOR_FIELDS, LISTING_FIELD];
 
 // Seeded into storage on first install; keyed by normalized hostname.
 const DEFAULT_SELECTORS = {
-  "youtube.com": { page: "h1.ytd-watch-metadata", people: "", title: "", collection: "" },
+  "youtube.com": {
+    page: "h1.ytd-watch-metadata", people: "", title: "", collection: "",
+    listing: "a#video-title-link, a#video-title, a.yt-lockup-metadata-view-model__title",
+  },
 };
 
 // "www.youtube.com" and "youtube.com" share one entry.
@@ -16,14 +23,14 @@ function normalizeHost(host) {
   return host.trim().toLowerCase().replace(/^www\./, "");
 }
 
-// One stored entry → { page, people, title, collection }. Before 1.3.0 an entry was the page
+// One stored entry → { page, people, title, collection, listing }. Before 1.3.0 an entry was the page
 // selector alone, a string.
 function siteSelectors(entry) {
   const value = typeof entry === "string" ? { page: entry } : (entry ?? {});
-  return Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, typeof value[f] === "string" ? value[f] : ""]));
+  return Object.fromEntries(SITE_FIELDS.map((f) => [f, typeof value[f] === "string" ? value[f] : ""]));
 }
 
-// Hostname → { page, people, title, collection }.
+// Hostname → { page, people, title, collection, listing }.
 async function getSelectors() {
   const { selectors = {} } = await browser.storage.local.get("selectors");
   return Object.fromEntries(Object.entries(selectors).map(([host, entry]) => [host, siteSelectors(entry)]));
