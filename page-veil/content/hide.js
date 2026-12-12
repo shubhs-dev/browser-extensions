@@ -1,13 +1,19 @@
 // Hides elements on this page according to the saved rules for its hostname.
-// Injected by background.js only on hosts the user granted access to.
+// Registered by background.js only on hosts the user granted access to.
+// The value of the last expression is returned to scripting.executeScript:
+// "loaded" on first run, "reloaded" if it was already running here (it then re-applies).
 (() => {
-  if (window.__pageVeilLoaded) return;
-  window.__pageVeilLoaded = true;
+  if (window.__pageVeil) {
+    window.__pageVeil.load();
+    return "reloaded";
+  }
 
   const ATTR = "data-page-veil-hidden";
   const host = location.hostname;
   let rules = [];
-  let pending = false;
+  let timer = null;
+  let staleWhileHidden = false;
+  let observing = false;
 
   function textMatches(el, rule) {
     const query = (rule.text || "").trim().toLowerCase();
@@ -16,44 +22,39 @@
     return rule.mode === "equals" ? text === query : text.includes(query);
   }
 
-  function queryAll(root, selector) {
+  function queryAll(selector) {
     try {
-      return root.querySelectorAll(selector);
+      return document.querySelectorAll(selector);
     } catch {
       return [];
     }
   }
 
-  function targetsFor(rule) {
-    const out = new Set();
-    const matched = [...queryAll(document, rule.matchSelector)].filter((el) => textMatches(el, rule));
-    if (!matched.length) return out;
+  function targetsFor(rule, out) {
+    const matched = [...queryAll(rule.matchSelector)].filter((el) => textMatches(el, rule));
+    if (!matched.length) return;
 
     const hideSelector = (rule.hideSelector || "").trim();
     if (!hideSelector) {
       matched.forEach((el) => out.add(el));
     } else if (rule.scope === "page") {
-      queryAll(document, hideSelector).forEach((el) => out.add(el));
+      queryAll(hideSelector).forEach((el) => out.add(el));
     } else {
       for (const el of matched) {
-        let target = null;
+        let target;
         try {
           target = el.closest(hideSelector);
         } catch {
-          return out;
+          return;
         }
         if (target) out.add(target);
       }
     }
-    return out;
   }
 
   function apply() {
-    pending = false;
     const hide = new Set();
-    for (const rule of rules) {
-      for (const el of targetsFor(rule)) hide.add(el);
-    }
+    for (const rule of rules) targetsFor(rule, hide);
     for (const el of document.querySelectorAll(`[${ATTR}]`)) {
       if (!hide.has(el)) el.removeAttribute(ATTR);
     }
@@ -62,25 +63,50 @@
     }
   }
 
+  // At most one pass per 150 ms however busy the page is; none while the tab is in the background.
   function schedule() {
-    if (pending) return;
-    pending = true;
-    setTimeout(apply, 150);
+    if (timer !== null) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (document.hidden) staleWhileHidden = true;
+      else apply();
+    }, 150);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && staleWhileHidden) {
+      staleWhileHidden = false;
+      apply();
+    }
+  });
+
+  const observer = new MutationObserver(schedule);
+  function setObserving(on) {
+    if (on && !observing) observer.observe(document, { childList: true, subtree: true, characterData: true });
+    if (!on && observing) observer.disconnect();
+    observing = on;
   }
 
   async function load() {
-    const { rules: all = [] } = await browser.storage.local.get("rules");
-    rules = all.filter((r) => r.host === host && r.enabled !== false && r.matchSelector);
+    const { rules: all = [], disabledHosts = [] } = await browser.storage.local.get(["rules", "disabledHosts"]);
+    rules = disabledHosts.includes(host) ? [] : all.filter((r) => r.host === host && r.enabled !== false && r.matchSelector);
+    setObserving(rules.length > 0);
     apply();
   }
 
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.rules) load();
+    if (area === "local" && (changes.rules || changes.disabledHosts)) load();
   });
 
-  new MutationObserver(() => {
-    if (rules.length) schedule();
-  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  browser.runtime.onMessage.addListener((message) => {
+    if (message?.type === "page-veil-status") {
+      return Promise.resolve({ hidden: document.querySelectorAll(`[${ATTR}]`).length });
+    }
+  });
 
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => load());
+
+  window.__pageVeil = { load };
   load();
+  return "loaded";
 })();

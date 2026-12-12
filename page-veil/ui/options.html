@@ -6,22 +6,13 @@
   <link rel="stylesheet" href="ui.css">
 </head>
 <body class="options" data-mode="options">
-  <header>
-    <h1>Page Veil rules</h1>
-    <p class="hint">Rules are added from the toolbar button on each site. Matching is case-insensitive and ignores extra whitespace.</p>
-    
-  </header>
-  <p id="unsupported" class="hint" hidden>Page Veil works only on http and https pages.</p>
-  <div id="access" class="notice" hidden>
-    Page Veil doesn't have access to this site yet.
-    <button type="button" id="grant">Allow on this site</button>
-  </div>
-  <div id="list"></div>
+  <h1>Page Veil rules</h1>
+  <p class="hint">Rules are added from the toolbar button on each site. Matching ignores case and extra whitespace.</p>
   <form id="form" hidden>
-    <h2 id="form-title">New rule</h2>
+    <h2 id="form-title">Edit rule</h2>
     <label class="field">
       <span>Find elements matching</span>
-      <input id="match" required spellcheck="false" placeholder=".post .author">
+      <input id="match" required spellcheck="false">
     </label>
     <div class="field">
       <span>whose text</span>
@@ -35,20 +26,19 @@
     </div>
     <div class="field">
       <span>then hide</span>
-      <div class="inline">
-        <select id="scope">
-          <option value="closest">the closest ancestor matching</option>
-          <option value="page">every element on the page matching</option>
-        </select>
-      </div>
-      <input id="hide" spellcheck="false" placeholder=".post (blank = the matched element)">
+      <select id="scope">
+        <option value="closest">the closest ancestor matching</option>
+        <option value="page">every element on the page matching</option>
+      </select>
+      <input id="hide" spellcheck="false" placeholder="blank = the matched element">
     </div>
+    <button type="submit" id="save" class="primary">Save changes</button>
     <div class="row">
-      <button type="submit" id="save">Save rule</button>
-      <button type="button" id="cancel" hidden>Cancel</button>
+      <button type="button" id="cancel">Cancel</button>
       <span id="status" role="status"></span>
     </div>
   </form>
+  <div id="list"></div>
   <script src="ui.js"></script>
 </body>
 </html>

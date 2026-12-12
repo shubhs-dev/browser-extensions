@@ -8,14 +8,17 @@
 <body class="popup" data-mode="popup">
   <header>
     <h1>Page Veil <span id="host" class="host"></span></h1>
-    <a href="#" id="manage">All sites…</a>
+    <label class="switch" id="switch-wrap" title="Turn Page Veil off on this site. Turning it back on re-applies the rules." hidden>
+      <input type="checkbox" id="site-on" role="switch">
+      <span class="track"></span>
+    </label>
   </header>
+  <p id="site-status" class="hint" role="status"></p>
   <p id="unsupported" class="hint" hidden>Page Veil works only on http and https pages.</p>
   <div id="access" class="notice" hidden>
     Page Veil doesn't have access to this site yet.
     <button type="button" id="grant">Allow on this site</button>
   </div>
-  <div id="list"></div>
   <form id="form" hidden>
     <h2 id="form-title">New rule</h2>
     <label class="field">
@@ -34,20 +37,23 @@
     </div>
     <div class="field">
       <span>then hide</span>
-      <div class="inline">
-        <select id="scope">
-          <option value="closest">the closest ancestor matching</option>
-          <option value="page">every element on the page matching</option>
-        </select>
-      </div>
+      <select id="scope">
+        <option value="closest">the closest ancestor matching</option>
+        <option value="page">every element on the page matching</option>
+      </select>
       <input id="hide" spellcheck="false" placeholder=".post (blank = the matched element)">
     </div>
+    <button type="submit" id="save" class="primary">Save rule</button>
     <div class="row">
-      <button type="submit" id="save">Save rule</button>
       <button type="button" id="cancel" hidden>Cancel</button>
       <span id="status" role="status"></span>
     </div>
   </form>
+  <details id="list-wrap" hidden>
+    <summary>Rules on this site (<span id="count">0</span>)</summary>
+    <div id="list"></div>
+  </details>
+  <footer><a href="#" id="manage">All sites…</a></footer>
   <script src="ui.js"></script>
 </body>
 </html>

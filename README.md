@@ -98,9 +98,13 @@ Hides parts of a page on the sites you choose, based on rules you set per site. 
   - **every element on the page matching** a selector, for example a banner elsewhere on the page.
   - Leave the selector blank to hide the matched element itself.
 
-The first rule for a site asks for permission to access that site. Page Veil runs only on sites you have allowed. Rules apply immediately in open tabs.
+On a site that already has rules, the form starts with the selectors of the most recent one, so usually you only type the new search term. The first rule for a site asks for permission to access that site. Page Veil runs only on sites you have allowed. Rules apply immediately in open tabs.
 
-**Manage rules:** Each rule in the popup has a checkbox to turn it on or off, plus **Edit** and **Delete**. **All sites…** (or `about:addons` → **Page Veil** → **Preferences**) lists the rules for every site. Rules are stored per hostname (`www.example.com` and `example.com` are separate sites) in the extension's local storage, so they're lost if you remove the extension.
+**On/off switch:** The switch at the top of the popup turns Page Veil off on the current site and shows everything it was hiding. Turning it back on re-applies the rules to the page, which also helps if something stopped being hidden. Under the site name, the popup shows how many elements it is hiding on the page.
+
+**Manage rules:** **Rules on this site** at the bottom of the popup expands to list them. Each has a checkbox to turn it on or off, plus **Edit** and **Delete**. **All sites…** (or `about:addons` → **Page Veil** → **Preferences**) lists the rules for every site. Rules are stored per hostname (`www.example.com` and `example.com` are separate sites) in the extension's local storage, so they're lost if you remove the extension.
+
+**Performance:** Page Veil does nothing on sites without rules. On a site with rules, it re-checks the page at most once every 150 ms while the page is changing, and not at all while the tab is in the background.
 
 ## Development
 
