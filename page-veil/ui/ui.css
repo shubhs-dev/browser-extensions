@@ -1,0 +1,28 @@
+body {
+  font: message-box;
+  margin: 0;
+  padding: 10px 12px;
+}
+body.popup { width: 380px; }
+body.options { max-width: 760px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+h1 { font-size: 1.15em; margin: 0 0 8px; }
+h2 { font-size: 1em; margin: 14px 0 6px; }
+h3 { font-size: 1em; margin: 16px 0 6px; font-family: monospace; }
+.host { font-weight: normal; color: GrayText; font-family: monospace; }
+.hint { color: GrayText; margin: 0 0 10px; }
+.empty { color: GrayText; margin: 6px 0; }
+.notice { background: #fff4de; color: #3a2a00; padding: 8px; border-radius: 4px; margin-bottom: 8px; display: grid; gap: 6px; }
+.field { display: grid; gap: 4px; margin-bottom: 8px; }
+.inline { display: flex; gap: 6px; }
+.inline input { flex: 1; }
+input, select { box-sizing: border-box; padding: 4px 6px; }
+input { width: 100%; font-family: monospace; }
+.row { display: flex; align-items: center; gap: 8px; }
+#status.error { color: #d70022; }
+.rule { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.rule.disabled .desc { opacity: .5; }
+.desc { word-break: break-word; }
+.desc code { background: color-mix(in srgb, currentColor 8%, transparent); padding: 0 3px; border-radius: 3px; }
+.actions { display: flex; gap: 4px; }
+.actions button { padding: 1px 6px; }

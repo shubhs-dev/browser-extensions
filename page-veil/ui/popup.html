@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Page Veil</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup" data-mode="popup">
+  <header>
+    <h1>Page Veil <span id="host" class="host"></span></h1>
+    <a href="#" id="manage">All sites…</a>
+  </header>
+  <p id="unsupported" class="hint" hidden>Page Veil works only on http and https pages.</p>
+  <div id="access" class="notice" hidden>
+    Page Veil doesn't have access to this site yet.
+    <button type="button" id="grant">Allow on this site</button>
+  </div>
+  <div id="list"></div>
+  <form id="form" hidden>
+    <h2 id="form-title">New rule</h2>
+    <label class="field">
+      <span>Find elements matching</span>
+      <input id="match" required spellcheck="false" placeholder=".post .author">
+    </label>
+    <div class="field">
+      <span>whose text</span>
+      <div class="inline">
+        <select id="mode">
+          <option value="contains">contains</option>
+          <option value="equals">equals</option>
+        </select>
+        <input id="text" spellcheck="false" placeholder="anything (leave blank)">
+      </div>
+    </div>
+    <div class="field">
+      <span>then hide</span>
+      <div class="inline">
+        <select id="scope">
+          <option value="closest">the closest ancestor matching</option>
+          <option value="page">every element on the page matching</option>
+        </select>
+      </div>
+      <input id="hide" spellcheck="false" placeholder=".post (blank = the matched element)">
+    </div>
+    <div class="row">
+      <button type="submit" id="save">Save rule</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+      <span id="status" role="status"></span>
+    </div>
+  </form>
+  <script src="ui.js"></script>
+</body>
+</html>
