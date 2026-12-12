@@ -34,6 +34,8 @@ npx web-ext run --source-dir <extension-name>      # launches Firefox with the e
 - Target Manifest V3 for new extensions. Firefox MV3 differs from Chrome: background uses `"background": { "scripts": [...] }` (event page), not `service_worker`, and host permissions are opt-in by the user at runtime.
 - Every manifest needs `browser_specific_settings.gecko.id` (e.g. `"<name>@shubhs-dev"`) and `strict_min_version: "140.0"` (repo-wide minimum); AMO signing and `storage.sync` depend on a stable ID. New AMO submissions also require `browser_specific_settings.gecko.data_collection_permissions`.
 - Every manifest also needs `browser_specific_settings.gecko.update_url` set to `https://raw.githubusercontent.com/shubhs-dev/browser-extensions/main/updates.json` so installed copies self-update.
+- Every manifest also sets `browser_specific_settings.gecko_android.strict_min_version: "142.0"`: Firefox for Android 142 introduced `data_collection_permissions`, and `web-ext lint` warns without it.
+- Every extension page (popup, options, overlay) declares `:root { color-scheme: light dark; }` and follows the browser's theme: system colours (`Canvas`, `CanvasText`, `GrayText`) or `light-dark()` for any fixed colour, with readable contrast in both. Anything drawn into a web page must read on light and dark sites alike.
 - Use the promise-based `browser.*` namespace, not callback-style `chrome.*`.
 - Request the minimum permissions; prefer `activeTab` and optional permissions over broad host permissions.
 - AMO review rejects remote code, `eval`/`new Function`, and minified/obfuscated sources without source. Keep all code in the package and avoid `innerHTML` with untrusted data (lint flags it).
