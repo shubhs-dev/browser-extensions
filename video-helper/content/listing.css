@@ -1,0 +1,19 @@
+/* The marks content/listing.js puts on video links. Solid colours with an outline, so they read
+   on light and dark sites alike; the same colours as the toolbar badge. */
+.video-helper-mark {
+  display: inline-block;
+  min-width: 1.3em;
+  margin-inline-end: 0.35em;
+  padding: 0 0.3em;
+  border-radius: 0.6em;
+  outline: 1px solid rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5);
+  font: bold 0.8em/1.4 system-ui, sans-serif;
+  text-align: center;
+  vertical-align: 0.1em;
+  color: #15141a;
+  background: #2ac3a2;
+  cursor: help;
+}
+.video-helper-mark[data-kind="coming"] { background: #0060df; color: #fff; }
+.video-helper-mark[data-kind="gone"] { background: #ff9400; color: #15141a; }

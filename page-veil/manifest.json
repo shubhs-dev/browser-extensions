@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Page Veil",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Hides elements on chosen sites when another element matches a selector and contains (or equals) a search term.",
   "browser_specific_settings": {
     "gecko": {
@@ -13,6 +13,9 @@
         ]
       },
       "update_url": "https://raw.githubusercontent.com/shubhs-dev/browser-extensions/main/updates.json"
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
   "permissions": [

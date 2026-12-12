@@ -94,7 +94,7 @@ async function readPage(tab) {
           }
           return out;
         },
-        args: [selectors],
+        args: [Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, selectors[f]]))],
       });
       Object.assign(texts, result?.result ?? {});
     } catch (err) {
@@ -321,4 +321,115 @@ function badgeFor({ name, same_as: sameAs, seen, active, on_the_way: onTheWay = 
       title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer where it was put` };
   }
   return name ? { text: "", color: "#2ac3a2", title: `New to clipvault: would be ${name}` } : null;
+}
+
+// ── Marking the links on listing pages ──
+// On each site with a listing-link selector, while a token is set and Firefox lets the
+// extension read the site, content/listing.js runs and marks every video link it finds with what
+// clipvault knows about it. It asks through here: only the background script holds the token.
+
+const LISTING_SCRIPT_PREFIX = "listing:";
+// How many links clipvault answers at once (its CHECK_BATCH_LIMIT).
+const BATCH_LIMIT = 200;
+
+browser.runtime.onStartup.addListener(syncListingScripts);
+browser.runtime.onInstalled.addListener(syncListingScripts);
+browser.permissions.onAdded.addListener(syncListingScripts);
+browser.permissions.onRemoved.addListener(syncListingScripts);
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && ("selectors" in changes || "token" in changes || "clipvaultUrl" in changes)) {
+    syncListingScripts();
+  }
+});
+
+let syncing = Promise.resolve();
+
+// One registered content script per site, kept in step with the settings and the permissions.
+function syncListingScripts() {
+  syncing = syncing.then(registerListingScripts).catch((err) =>
+    console.warn("Video Helper: could not set up listing marks", err));
+  return syncing;
+}
+
+async function registerListingScripts() {
+  const registered = await browser.scripting.getRegisteredContentScripts();
+  const ours = registered.map((s) => s.id).filter((id) => id.startsWith(LISTING_SCRIPT_PREFIX));
+  if (ours.length) await browser.scripting.unregisterContentScripts({ ids: ours });
+
+  const { clipvaultUrl, token } = await getSettings();
+  if (!token || !normalizeClipvaultUrl(clipvaultUrl)) return;
+  const scripts = [];
+  for (const [host, site] of Object.entries(await getSelectors())) {
+    if (!site.listing) continue;
+    const matches = [`*://${host}/*`, `*://*.${host}/*`];
+    if (!(await browser.permissions.contains({ origins: matches }))) continue;
+    scripts.push({
+      id: `${LISTING_SCRIPT_PREFIX}${host}`,
+      matches,
+      js: ["content/listing.js"],
+      css: ["content/listing.css"],
+      runAt: "document_idle",
+      persistAcrossSessions: false,
+    });
+  }
+  if (scripts.length) await browser.scripting.registerContentScripts(scripts);
+}
+
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (sender.id !== browser.runtime.id || !sender.tab) return undefined;
+  if (message?.type === "listing-selector") return listingSelector(sender.tab.url);
+  if (message?.type === "check-links") return checkLinks(message.items);
+  return undefined;
+});
+
+// The listing-link selector for the tab's site ("" for none).
+async function listingSelector(url) {
+  const host = hostOf(url);
+  const site = host ? (await getSelectors())[host] : undefined;
+  return site?.listing ?? "";
+}
+
+// [{url, title}] → clipvault's answer for each, in order; null when it can't be asked.
+async function checkLinks(items) {
+  if (!Array.isArray(items) || !items.length) return [];
+  const { clipvaultUrl, token } = await getSettings();
+  const base = normalizeClipvaultUrl(clipvaultUrl);
+  if (!token || !base) return null;
+  const clean = items.slice(0, BATCH_LIMIT).map((i) => ({
+    url: String(i?.url ?? ""), title: String(i?.title ?? "").slice(0, 500),
+  }));
+  try {
+    const res = await fetch(`${base}/api/check/batch`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ items: clean }),
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { items: answers } = await res.json();
+    return answers.map(markFor);
+  } catch (err) {
+    // clipvault isn't running, or is older than 0.6.0: no marks rather than wrong ones.
+    console.warn("Video Helper: clipvault didn't answer for the listing", err);
+    return null;
+  }
+}
+
+// One link's mark, matching the toolbar badge: { text, kind, title }, or null for none.
+function markFor({ state, detail }) {
+  if (state === "library") {
+    return { text: "✓", kind: "have", title: `Already in clipvault${detail ? `: ${detail}` : ""}` };
+  }
+  if (state in ACTIVE_WHAT) {
+    return { text: "↓", kind: "coming", title: `${ACTIVE_WHAT[state]}${detail ? `: ${detail}` : ""}` };
+  }
+  if (state === "on_the_way") {
+    return { text: "↓", kind: "coming", title: `On its way into clipvault (another link): ${detail}` };
+  }
+  if (state === "gone") {
+    return { text: "↺", kind: "gone",
+      title: `Downloaded before${detail ? ` (${detail})` : ""}, but it's no longer where it was put` };
+  }
+  return null;
 }

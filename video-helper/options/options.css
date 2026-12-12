@@ -1,5 +1,11 @@
+:root {
+  color-scheme: light dark; /* follows the browser's light or dark theme */
+}
+
 body {
   font: message-box;
+  background: Canvas;
+  color: CanvasText;
   padding: 8px;
   max-width: 720px;
 }
@@ -50,7 +56,7 @@ input {
 }
 
 #status.error {
-  color: #d70022;
+  color: light-dark(#d70022, #ff848b);
 }
 
 .choices {

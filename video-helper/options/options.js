@@ -1,4 +1,4 @@
-// Loaded after defaults.js, which defines SELECTOR_FIELDS, normalizeHost, getSelectors,
+// Loaded after defaults.js, which defines SITE_FIELDS, SELECTOR_FIELDS, normalizeHost, getSelectors,
 // getSettings and normalizeClipvaultUrl.
 
 const form = document.getElementById("form");
@@ -21,8 +21,13 @@ function isValidSelector(sel) {
   }
 }
 
-const FIELD_LABELS = { page: "Page title", people: "People", title: "Title", collection: "Collection" };
-const FIELD_PLACEHOLDERS = { page: "h1.title", people: ".cast a", title: "h2.video-title", collection: ".channel-name" };
+const FIELD_LABELS = {
+  page: "Page title", people: "People", title: "Title", collection: "Collection", listing: "Listing links",
+};
+const FIELD_PLACEHOLDERS = {
+  page: "h1.title", people: ".cast a", title: "h2.video-title", collection: ".channel-name",
+  listing: "a.video-card-title",
+};
 
 function textInput(className, placeholder, value) {
   const input = document.createElement("input");
@@ -56,7 +61,7 @@ function addRow(host = "", selectors = {}) {
 
   const grid = document.createElement("div");
   grid.className = "selectors";
-  for (const field of SELECTOR_FIELDS) {
+  for (const field of SITE_FIELDS) {
     const label = document.createElement("label");
     label.textContent = FIELD_LABELS[field];
     const input = textInput(`selector-${field}`, FIELD_PLACEHOLDERS[field], selectors[field] ?? "");
@@ -88,7 +93,7 @@ form.addEventListener("submit", async (event) => {
     for (const input of row.querySelectorAll("[data-field]")) {
       site[input.dataset.field] = input.value.trim();
     }
-    const set = SELECTOR_FIELDS.filter((f) => site[f]);
+    const set = SITE_FIELDS.filter((f) => site[f]);
     if (!host && !set.length) continue;
     if (!host) {
       showStatus("Every selector needs a hostname", true);
