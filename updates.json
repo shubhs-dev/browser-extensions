@@ -50,6 +50,11 @@
           "version": "1.5.0",
           "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.5.0/video-helper-1.5.0.xpi",
           "update_hash": "sha256:680402cda5ee0a1458e2d969053ed23852efc98c626de4c52b3e7e8adb7a8bbe"
+        },
+        {
+          "version": "1.6.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.6.0/video-helper-1.6.0.xpi",
+          "update_hash": "sha256:f0392de652454557a09f31baead780bc1b2a85b3059d38da2469071bebe03b7e"
         }
       ]
     },
@@ -73,6 +78,11 @@
           "version": "1.1.0",
           "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/page-veil-v1.1.0/page-veil-1.1.0.xpi",
           "update_hash": "sha256:d28cbf0668228191c55f48b013d231415539ab56cf231d51c008eb1985f24581"
+        },
+        {
+          "version": "1.1.1",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/page-veil-v1.1.1/page-veil-1.1.1.xpi",
+          "update_hash": "sha256:cd791d1a30c683a49b4a044b96bf8d42f9593a7dab7376b3a9d6a22fa14e5f0c"
         }
       ]
     }
