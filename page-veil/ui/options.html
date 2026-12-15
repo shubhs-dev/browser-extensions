@@ -20,6 +20,10 @@
         <select id="mode">
           <option value="contains">contains</option>
           <option value="equals">equals</option>
+          <optgroup label="as a duration">
+            <option value="longer">is longer than</option>
+            <option value="shorter">is shorter than</option>
+          </optgroup>
         </select>
         <input id="text" spellcheck="false" placeholder="anything (leave blank)">
       </div>
@@ -39,6 +43,7 @@
     </div>
   </form>
   <div id="list"></div>
+  <script src="../content/duration.js"></script>
   <script src="ui.js"></script>
 </body>
 </html>

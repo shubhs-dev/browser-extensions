@@ -7,7 +7,7 @@ Personal browser extensions, Firefox first. Each folder is a standalone extensio
 | [`video-helper`](#video-helper) | Toolbar button that sends a video page to clipvault, or copies the page URL plus the text of a chosen element |
 | [`epoch-converter`](#epoch-converter) | Right-click a selected epoch timestamp to see it as an ISO 8601 date |
 | [`hide-shorts`](#hide-shorts) | Hides the Shorts entries and Shorts videos on YouTube |
-| [`page-veil`](#page-veil) | Hides elements on a site when another element matches a selector and contains (or equals) a search term |
+| [`page-veil`](#page-veil) | Hides elements on a site when another element matches a selector and contains (or equals) a search term, or holds a duration longer or shorter than a limit |
 
 ## Installing
 
@@ -114,6 +114,7 @@ Hides parts of a page on the sites you choose, based on rules you set per site. 
 
 - **Find elements matching:** a CSS selector, for example `.post .author`.
 - **whose text contains / equals:** the search term. Matching ignores case and extra whitespace. Leave it blank to match any text.
+- **whose text is longer than / is shorter than** (under *as a duration*): a time limit instead of a search term, for example `10:00`, `35 min 2 s` or `1h 30m`; a bare number means minutes. Page Veil reads the first duration in the element's text, written as `7:00` or `1:02:03`, or with units such as `35min 2 seconds`, `1h 5m` or `7 minutes, 2 seconds`. The comparison is strict: a 10:00 video is neither longer nor shorter than `10:00`. An element with no duration in its text (for example a "LIVE" badge) is never hidden by these rules, so point the first selector at the duration itself, for example a video's length badge.
 - **then hide:** what to hide when an element matches:
   - **the closest ancestor matching** a selector, for example `.post` hides the whole post around a matching author.
   - **every element on the page matching** a selector, for example a banner elsewhere on the page.
