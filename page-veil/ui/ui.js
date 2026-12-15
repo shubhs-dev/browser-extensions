@@ -9,6 +9,8 @@ let editing = null; // rule being edited, or null for a new one
 let cachedRules = []; // kept current so a save can start without an await (see submit)
 
 const patternFor = (host) => `*://${host}/*`;
+const isDuration = (m) => m === "longer" || m === "shorter";
+const { parseThreshold, format } = globalThis.pageVeilDuration;
 
 async function getRules() {
   const { rules = [] } = await browser.storage.local.get("rules");
@@ -38,7 +40,13 @@ function code(text) {
 
 function describe(rule) {
   const desc = el("div", { className: "desc" }, "Find ", code(rule.matchSelector));
-  if ((rule.text || "").trim()) desc.append(` whose text ${rule.mode === "equals" ? "equals" : "contains"} “${rule.text.trim()}”`);
+  if (isDuration(rule.mode)) {
+    const seconds = parseThreshold(rule.text);
+    const limit = seconds === null ? `“${rule.text}” (not a duration)` : format(seconds);
+    desc.append(` whose duration is ${rule.mode} than ${limit}`);
+  } else if ((rule.text || "").trim()) {
+    desc.append(` whose text ${rule.mode === "equals" ? "equals" : "contains"} “${rule.text.trim()}”`);
+  }
   const hide = (rule.hideSelector || "").trim();
   if (!hide) desc.append(", hide it");
   else if (rule.scope === "page") desc.append(", hide every ", code(hide), " on the page");
@@ -102,7 +110,15 @@ function fillForm(rule) {
   $("text").value = rule?.text || "";
   $("scope").value = rule?.scope || "closest";
   $("hide").value = rule?.hideSelector || "";
+  updateTextField();
 }
+
+// The search-text box doubles as the duration box; its hint follows the chosen mode.
+const textPlaceholder = $("text").placeholder;
+function updateTextField() {
+  $("text").placeholder = isDuration($("mode").value) ? "e.g. 7:00, 35 min 2 s, 1h (a bare number is minutes)" : textPlaceholder;
+}
+$("mode").addEventListener("change", updateTextField);
 
 function startEdit(rule) {
   editing = rule;
@@ -152,6 +168,9 @@ form.addEventListener("submit", async (event) => {
   const hideSelector = $("hide").value.trim();
   if (!validSelector(matchSelector)) return showStatus("The first selector isn't valid CSS.", true);
   if (hideSelector && !validSelector(hideSelector)) return showStatus("The hide selector isn't valid CSS.", true);
+  if (isDuration($("mode").value) && parseThreshold($("text").value) === null) {
+    return showStatus("Enter a duration such as 7:00, 35 min 2 s or 1h 30m.", true);
+  }
 
   const host = editing ? editing.host : currentHost;
   const fields = { matchSelector, mode: $("mode").value, text: $("text").value.trim(), scope: $("scope").value, hideSelector };

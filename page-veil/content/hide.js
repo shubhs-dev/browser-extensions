@@ -15,7 +15,14 @@
   let staleWhileHidden = false;
   let observing = false;
 
+  // "longer" / "shorter" rules compare the first duration in the element's text (see
+  // duration.js) with the rule's threshold; an element without a duration never matches.
   function textMatches(el, rule) {
+    if (rule.mode === "longer" || rule.mode === "shorter") {
+      const seconds = pageVeilDuration.parse(el.textContent);
+      if (seconds === null || rule.threshold === null) return false;
+      return rule.mode === "longer" ? seconds > rule.threshold : seconds < rule.threshold;
+    }
     const query = (rule.text || "").trim().toLowerCase();
     if (!query) return true;
     const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -89,7 +96,11 @@
 
   async function load() {
     const { rules: all = [], disabledHosts = [] } = await browser.storage.local.get(["rules", "disabledHosts"]);
-    rules = disabledHosts.includes(host) ? [] : all.filter((r) => r.host === host && r.enabled !== false && r.matchSelector);
+    rules = disabledHosts.includes(host)
+      ? []
+      : all
+          .filter((r) => r.host === host && r.enabled !== false && r.matchSelector)
+          .map((r) => ({ ...r, threshold: pageVeilDuration.parseThreshold(r.text) }));
     setObserving(rules.length > 0);
     apply();
   }

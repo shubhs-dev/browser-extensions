@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Page Veil",
-  "version": "1.1.1",
-  "description": "Hides elements on chosen sites when another element matches a selector and contains (or equals) a search term.",
+  "version": "1.2.0",
+  "description": "Hides elements on chosen sites when another element matches a selector and contains (or equals) a search term, or holds a duration longer or shorter than a limit.",
   "browser_specific_settings": {
     "gecko": {
       "id": "page-veil@shubhs-dev",

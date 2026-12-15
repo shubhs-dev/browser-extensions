@@ -1,7 +1,7 @@
 // Keeps the content script registered on exactly the hosts that have enabled rules
 // and that the user has granted access to.
 const SCRIPT_ID = "page-veil";
-const JS = ["content/hide.js"];
+const JS = ["content/duration.js", "content/hide.js"]; // hide.js last: its result is the one returned
 const CSS = ["content/hide.css"];
 
 const patternFor = (host) => `*://${host}/*`;
