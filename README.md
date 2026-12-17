@@ -131,6 +131,6 @@ On a site that already has rules, the form starts with the selectors of the most
 ## Development
 
 ```bash
-npx web-ext lint --source-dir <extension>   # validate
-npx web-ext run  --source-dir <extension>   # launch a throwaway Firefox profile with the extension loaded
+pnpm dlx web-ext lint --source-dir <extension>   # validate
+pnpm dlx web-ext run  --source-dir <extension>   # launch a throwaway Firefox profile with the extension loaded
 ```

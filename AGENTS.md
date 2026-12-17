@@ -19,12 +19,12 @@ Extensions are plain JavaScript with no bundler by default. Introduce a `package
 
 ## Commands
 
-Use Mozilla's `web-ext` via `npx` (Node 22 is available). Run from inside an extension directory, or pass `--source-dir <extension-name>`:
+Use Mozilla's `web-ext` via `pnpm dlx`. Run from inside an extension directory, or pass `--source-dir <extension-name>`:
 
 ```bash
-npx web-ext lint --source-dir <extension-name>     # validate manifest, APIs, and AMO rules
-npx web-ext build --source-dir <extension-name> --artifacts-dir dist/<extension-name> --overwrite-dest
-npx web-ext run --source-dir <extension-name>      # launches Firefox with the extension (needs a local Firefox; not available in cloud sessions)
+pnpm dlx web-ext lint --source-dir <extension-name>     # validate manifest, APIs, and AMO rules
+pnpm dlx web-ext build --source-dir <extension-name> --artifacts-dir dist/<extension-name> --overwrite-dest
+pnpm dlx web-ext run --source-dir <extension-name>      # launches Firefox with the extension (needs a local Firefox; not available in cloud sessions)
 ```
 
 `web-ext lint` is the primary check in cloud sessions — run it after every manifest or API change. Build artifacts go in `dist/` (git-ignored).
