@@ -1,0 +1,13 @@
+# Keeps the GitHub Actions versions in .github/workflows current.
+# Security updates ignore the schedule and the cooldown.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
