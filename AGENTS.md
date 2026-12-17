@@ -48,4 +48,6 @@ Extensions are signed as AMO **unlisted** (self-distributed, personal use) by `.
 
 Feature branch → PR → merge once `web-ext lint` passes locally for every changed extension (personal-repo process: don't wait for CI). ⚠️ Merging to `main` signs and publishes any extension whose `version` isn't in `updates.json` yet, through Mozilla; bump a version only when that release is wanted.
 
+Dependabot opens monthly PRs for the GitHub Actions versions, and the owner merges them because nothing tests the release workflow.
+
 The repo was named `firefox-extensions` until 2026-12. Installed copies from before then check the old `update_url`, which GitHub redirects for as long as no repo takes that name again: never create a repo called `firefox-extensions`.
