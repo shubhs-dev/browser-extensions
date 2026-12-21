@@ -4,7 +4,7 @@ Personal browser extensions, Firefox first. Each folder is a standalone extensio
 
 | Extension | What it does |
 |---|---|
-| [`video-helper`](#video-helper) | Toolbar button that sends a video page to clipvault, or copies the page URL plus the text of a chosen element |
+| [`clipper`](#clipper) | Sends a video page, or any link, to clipvault, or copies the page URL plus the text of a chosen element |
 | [`epoch-converter`](#epoch-converter) | Right-click a selected epoch timestamp to see it as an ISO 8601 date |
 | [`hide-shorts`](#hide-shorts) | Hides the Shorts entries and Shorts videos on YouTube |
 | [`page-veil`](#page-veil) | Hides elements on a site when another element matches a selector and contains (or equals) a search term, or holds a duration longer or shorter than a limit |
@@ -13,7 +13,7 @@ Personal browser extensions, Firefox first. Each folder is a standalone extensio
 
 ### Recommended: signed release (regular Firefox, updates itself)
 
-1. Open the [Releases page](https://github.com/shubhs-dev/browser-extensions/releases) and find the latest release for the extension, for example `video-helper-v1.1.0`.
+1. Open the [Releases page](https://github.com/shubhs-dev/browser-extensions/releases) and find the latest release for the extension, for example `clipper-v2.0.0`.
 2. Drag its `.xpi` file onto a Firefox window, or click it, and confirm the install.
 
 Do this once on each device. After that, Firefox checks [`updates.json`](updates.json) about once a day and installs new versions automatically. To check right away, open `about:addons`, click the gear icon and choose **Check for Updates**.
@@ -36,11 +36,20 @@ The [Sign and release extensions](.github/workflows/release.yml) workflow picks 
 
 ## Extensions
 
-### video-helper
+### clipper
 
-Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or copies `<page URL> <element text>` to the clipboard, with one click.
+Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or copies `<page URL> <element text>` to the clipboard, with one click. Its add-on ID is `video-helper@shubhs-dev`, from its first name: Firefox matches updates and settings by it, so it stays.
 
-**Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Video Helper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
+**Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Clipper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
+
+**The icon's right-click menu:**
+
+- **Copy URL + title** (or **Send to clipvault**, when that isn't what a click does).
+- **Open clipvault** brings up its tab, or opens one.
+- **Set up \<site\>…** opens the settings with the current site ready to fill in.
+- **Clipper settings…**
+
+**Send a link without opening it:** right-click any link on a page and choose **Send link to clipvault**. The link's text goes along as the title; for a thumbnail, which has none, name the video in clipvault.
 
 - **Send to clipvault** (the default) opens clipvault's Add page with the page's link and title (and any people, title or collection read on their own) filled in, next to the current tab, or in a clipvault tab that's already open. Check the name and click **Add to queue**. The title is the page-title selector's text (below), or the tab's title on a site without one. clipvault's address is a setting too, `http://localhost:8642` unless changed.
 - **Copy URL + title** copies `<page URL> <element text>`. The badge shows the result:
@@ -48,7 +57,7 @@ Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or c
   - **!** (orange): no selector is set for this site, or nothing matched it, so only the URL was copied.
   - **✗** (red): the clipboard write failed.
 
-**Choose the elements (per site):** Right-click the toolbar icon and choose **Set CSS selectors for this site…**. A settings tab opens with the current site's hostname filled in. Enter the selectors and click **Save**. Each hostname has its own (`www.` is ignored), and each element's text is joined into a single line:
+**Choose the elements (per site):** Right-click the toolbar icon and choose **Set up \<site\>…**. A settings tab opens with the current site's hostname filled in. Enter the selectors and click **Save**. Each hostname has its own (`www.` is ignored), and each element's text is joined into a single line:
 
 | Selector | Used for |
 |---|---|
@@ -63,19 +72,19 @@ A site needs at least one of them. Without a page-title selector (or a match), c
 
 - **✓** (green): already in the library, or downloaded before and still there. Hover for where.
 - **↓** (blue): on its way into clipvault: in its queue, downloading, waiting to be encoded or encoding; or another link to the same video (by name) is.
-- **↺** (orange): downloaded before, but no longer where it was put.
+- **↺** (orange): downloaded before, but no longer in clipvault.
 - No badge: new to clipvault (hover for the name it would get), or clipvault isn't running.
 - **?** (grey): clipvault refused the token. Make a new one.
 
-To set it up, open clipvault's **Settings → Browser extension**, click **Make a token** and copy it. Paste it into **clipvault token** in Video Helper's preferences and click **Save**. Firefox then asks to let the extension reach clipvault and read your sites with selectors; without that, the icon can only check after a click. The token can only ask clipvault, never change anything, and **Revoke** in clipvault's Settings ends it. Needs clipvault 0.5.6 or newer.
+To set it up, open clipvault's **Settings → Browser extension**, click **Make a token** and copy it. Paste it into **clipvault token** in Clipper's preferences and click **Save**. Firefox then asks to let the extension reach clipvault and read your sites with selectors; without that, the icon can only check after a click. The token can only ask clipvault, never change anything, and **Revoke** in clipvault's Settings ends it. Needs clipvault 0.5.6 or newer.
 
-**Mark the videos on listing pages (optional):** on a channel, search or other page that lists videos, Video Helper can put a small mark before each video link, with what clipvault knows about it: **✓** (green) in the library, **↓** (blue) on its way in, **↺** (orange) downloaded before but no longer there; nothing for a video clipvault doesn't know. Hover a mark for details. Set the site's **Listing links** selector to the links that hold each video's title (their text is what clipvault names the video from); it needs the token above, Firefox's permission for the site, and clipvault 0.6.0 or newer. More links are marked as the page loads them, and the marks refresh when you come back to the tab. A new install fills in YouTube's (`a#video-title-link, a#video-title, a.yt-lockup-metadata-view-model__title`); with an older install, paste it into YouTube's row yourself.
+**Mark the videos on listing pages (optional):** on a channel, search or other page that lists videos, Clipper can put a small mark before each video link, with what clipvault knows about it: **✓** (green) in the library, **↓** (blue) on its way in, **↺** (orange) downloaded before but no longer in clipvault; nothing for a video clipvault doesn't know. Hover a mark for details. Set the site's **Listing links** selector to the links that hold each video's title (their text is what clipvault names the video from); it needs the token above, Firefox's permission for the site, and clipvault 0.6.0 or newer. More links are marked as the page loads them, and the marks refresh when you come back to the tab. A new install fills in YouTube's (`a#video-title-link, a#video-title, a.yt-lockup-metadata-view-model__title`); with an older install, paste it into YouTube's row yourself.
 
-YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title, as its page-title selector. To see, edit or remove all saved sites, open `about:addons` → **Video Helper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
+YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title, as its page-title selector. To see, edit or remove all saved sites, open `about:addons` → **Clipper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
 
 To find a selector on another site, right-click the element, choose **Inspect**, then right-click the highlighted node in DevTools and choose **Copy → CSS Selector**.
 
-If the icon isn't visible, click the puzzle-piece (Extensions) button and pin **Video Helper** to the toolbar.
+If the icon isn't visible, click the puzzle-piece (Extensions) button and pin **Clipper** to the toolbar.
 
 ### epoch-converter
 

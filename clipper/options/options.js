@@ -123,7 +123,7 @@ form.addEventListener("submit", async (event) => {
     try {
       granted = await browser.permissions.request({ origins: checkOrigins(address, Object.keys(selectors)) });
     } catch (err) {
-      console.warn("Video Helper: permission request failed", err);
+      console.warn("Clipper: permission request failed", err);
       granted = false;
     }
   }

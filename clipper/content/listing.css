@@ -1,6 +1,6 @@
 /* The marks content/listing.js puts on video links. Solid colours with an outline, so they read
    on light and dark sites alike; the same colours as the toolbar badge. */
-.video-helper-mark {
+.clipper-mark {
   display: inline-block;
   min-width: 1.3em;
   margin-inline-end: 0.35em;
@@ -15,5 +15,5 @@
   background: #2ac3a2;
   cursor: help;
 }
-.video-helper-mark[data-kind="coming"] { background: #0060df; color: #fff; }
-.video-helper-mark[data-kind="gone"] { background: #ff9400; color: #15141a; }
+.clipper-mark[data-kind="coming"] { background: #0060df; color: #fff; }
+.clipper-mark[data-kind="gone"] { background: #ff9400; color: #15141a; }

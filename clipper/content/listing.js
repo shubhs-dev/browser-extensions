@@ -7,7 +7,7 @@
   if (window.__videoHelperListing) return; // registered twice (a settings change mid-load)
   window.__videoHelperListing = true;
 
-  const MARK_CLASS = "video-helper-mark";
+  const MARK_CLASS = "clipper-mark";
   const BATCH = 200; // clipvault's limit per request
   const DELAY = 600; // ms after the page last changed (infinite scroll adds rows in bursts)
 
@@ -88,7 +88,7 @@
         });
       }
     } catch (err) {
-      console.warn("Video Helper: could not mark the listing", err);
+      console.warn("Clipper: could not mark the listing", err);
     } finally {
       running = false;
       if (again) {
