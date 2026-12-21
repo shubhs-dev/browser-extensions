@@ -16,4 +16,5 @@
   cursor: help;
 }
 .clipper-mark[data-kind="coming"] { background: #0060df; color: #fff; }
+.clipper-mark[data-kind="maybe"] { background: #5b5b66; color: #fff; }
 .clipper-mark[data-kind="gone"] { background: #ff9400; color: #15141a; }

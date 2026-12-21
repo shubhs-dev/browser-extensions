@@ -1,5 +1,5 @@
 // Marks each video link on a listing page (a channel, search results) with what clipvault knows
-// about it: ✓ in the library, ↓ on its way in, ↺ downloaded before but no longer there. Runs only
+// about it: ✓ in the library, ↓ on its way in, ↺ downloaded before but no longer there, ≈ possibly in it. Runs only
 // on sites with a listing-link selector (background.js registers it); asks clipvault through the
 // background script, which holds the token. The marks are built with DOM calls only.
 

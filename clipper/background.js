@@ -179,7 +179,8 @@ async function sendToClipvault(tab) {
 // Send a link on the page without opening it. Only its text is known of the video; a thumbnail's
 // is empty or just the length ("12:34"), and then the name is left for clipvault's form.
 async function sendLink({ linkUrl, linkText }, tab) {
-  const text = (linkText ?? "").replace(/\s+/g, " ").trim();
+  // The text includes Clipper's own mark on a listing page's link.
+  const text = (linkText ?? "").replace(/^\s*[✓↓↺≈]/, "").replace(/\s+/g, " ").trim();
   const isTitle = text !== linkUrl && !/^[\d:\s]*$/.test(text);
   await openClipvault(tab, new URLSearchParams({ url: linkUrl, title: isTitle ? text : "" }));
 }
@@ -260,6 +261,7 @@ async function setBadge(tabId, badge) {
 //   ✓ green   in the library (a video with the same name), or downloaded before and still there
 //   ↓ blue    in clipvault's queue
 //   ↺ amber   downloaded before, but no longer in clipvault
+//   ≈ grey    possibly in the library: the same title, with other people or another collection
 // Nothing known, no token, or clipvault unreachable: no badge.
 
 const CHECK_DELAY = 1200; // ms after the last change: a single-page site updates in steps
@@ -339,7 +341,7 @@ const ACTIVE_WHAT = {
   encoding: "Being encoded by clipvault",
 };
 
-function badgeFor({ name, same_as: sameAs, seen, active, on_the_way: onTheWay = [] }) {
+function badgeFor({ name, same_as: sameAs, similar = [], seen, active, on_the_way: onTheWay = [] }) {
   const inLibrary = sameAs.length > 0;
   const present = seen.find((s) => s.present);
   if (inLibrary || present) {
@@ -360,6 +362,11 @@ function badgeFor({ name, same_as: sameAs, seen, active, on_the_way: onTheWay = 
     const last = seen[0];
     return { text: "↺", color: "#ff9400",
       title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in clipvault` };
+  }
+  if (similar.length) {
+    const lines = ["Possibly in clipvault already:", ...similar.slice(0, 5).map((path) => `• ${path}`)];
+    if (similar.length > 5) lines.push(`and ${similar.length - 5} more`);
+    return { text: "≈", color: "#5b5b66", title: lines.join("\n") };
   }
   return name ? { text: "", color: "#2ac3a2", title: `New to clipvault: would be ${name}` } : null;
 }
@@ -467,6 +474,9 @@ function markFor({ state, detail }) {
   }
   if (state === "on_the_way") {
     return { text: "↓", kind: "coming", title: `On its way into clipvault (another link): ${detail}` };
+  }
+  if (state === "similar") {
+    return { text: "≈", kind: "maybe", title: `Possibly in clipvault already: ${detail}` };
   }
   if (state === "gone") {
     return { text: "↺", kind: "gone",
