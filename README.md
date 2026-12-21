@@ -40,7 +40,7 @@ The [Sign and release extensions](.github/workflows/release.yml) workflow picks 
 
 Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or copies `<page URL> <element text>` to the clipboard, with one click. Its add-on ID is `video-helper@shubhs-dev`, from its first name: Firefox matches updates and settings by it, so it stays.
 
-**Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Clipper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
+**Use:** Open a video page and click the Clipper icon (a film-strip C) in the toolbar. What a click does is a setting (`about:addons` → **Clipper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
 
 **Shortcut:** **Alt+Shift+V** (**⌥⇧V** on a Mac) does the same as clicking the icon. To change it, open `about:addons`, click the gear icon and choose **Manage Extension Shortcuts**.
 
@@ -75,12 +75,13 @@ A site needs at least one of them. Without a page-title selector (or a match), c
 - **✓** (green): already in the library, or downloaded before and still there. Hover for where.
 - **↓** (blue): on its way into clipvault: in its queue, downloading, waiting to be encoded or encoding; or another link to the same video (by name) is.
 - **↺** (orange): downloaded before, but no longer in clipvault.
+- **≈** (grey): possibly in the library: a video there has the same title, but other people or another collection. Hover for which. Needs clipvault 0.14.0 or newer.
 - No badge: new to clipvault (hover for the name it would get), or clipvault isn't running.
 - **?** (grey): clipvault refused the token. Make a new one.
 
 To set it up, open clipvault's **Settings → Browser extension**, click **Make a token** and copy it. Paste it into **clipvault token** in Clipper's preferences and click **Save**. Firefox then asks to let the extension reach clipvault and read your sites with selectors; without that, the icon can only check after a click. The token can only ask clipvault, never change anything, and **Revoke** in clipvault's Settings ends it. Needs clipvault 0.5.6 or newer.
 
-**Mark the videos on listing pages (optional):** on a channel, search or other page that lists videos, Clipper can put a small mark before each video link, with what clipvault knows about it: **✓** (green) in the library, **↓** (blue) on its way in, **↺** (orange) downloaded before but no longer in clipvault; nothing for a video clipvault doesn't know. Hover a mark for details. Set the site's **Listing links** selector to the links that hold each video's title (their text is what clipvault names the video from); it needs the token above, Firefox's permission for the site, and clipvault 0.6.0 or newer. More links are marked as the page loads them, and the marks refresh when you come back to the tab. A new install fills in YouTube's (`a#video-title-link, a#video-title, a.yt-lockup-metadata-view-model__title`); with an older install, paste it into YouTube's row yourself.
+**Mark the videos on listing pages (optional):** on a channel, search or other page that lists videos, Clipper can put a small mark before each video link, with what clipvault knows about it: **✓** (green) in the library, **↓** (blue) on its way in, **↺** (orange) downloaded before but no longer in clipvault, **≈** (grey) possibly in the library under another name; nothing for a video clipvault doesn't know. Hover a mark for details. Set the site's **Listing links** selector to the links that hold each video's title (their text is what clipvault names the video from); it needs the token above, Firefox's permission for the site, and clipvault 0.6.0 or newer. More links are marked as the page loads them, and the marks refresh when you come back to the tab. A new install fills in YouTube's (`a#video-title-link, a#video-title, a.yt-lockup-metadata-view-model__title`); with an older install, paste it into YouTube's row yourself.
 
 YouTube comes preconfigured with `h1.ytd-watch-metadata`, the video title, as its page-title selector. To see, edit or remove all saved sites, open `about:addons` → **Clipper** → **Preferences**. Selectors are saved in the extension's local storage, so they're lost if you remove the extension.
 
