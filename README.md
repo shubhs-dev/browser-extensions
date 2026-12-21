@@ -42,6 +42,8 @@ Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or c
 
 **Use:** Open a video page and click the red play icon in the toolbar. What a click does is a setting (`about:addons` → **Clipper** → **Preferences** → **Toolbar click**); the other action is in the icon's right-click menu.
 
+**Shortcut:** **Alt+Shift+V** (**⌥⇧V** on a Mac) does the same as clicking the icon. To change it, open `about:addons`, click the gear icon and choose **Manage Extension Shortcuts**.
+
 **The icon's right-click menu:**
 
 - **Copy URL + title** (or **Send to clipvault**, when that isn't what a click does).
