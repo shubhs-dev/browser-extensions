@@ -1,9 +1,13 @@
 // Loaded after defaults.js, which defines SELECTOR_FIELDS, DEFAULT_SELECTORS, normalizeHost,
 // getSelectors, getSettings and normalizeClipvaultUrl.
 
-const MENU_CONFIGURE = "configure-selector";
-// The action a toolbar click doesn't do (copy when a click sends, and the other way round).
+// The icon's menu. The action a click doesn't do (copy when a click sends, and the other way round).
 const MENU_OTHER = "other-action";
+const MENU_OPEN = "open-clipvault";
+const MENU_SITE = "set-up-site";
+const MENU_SETTINGS = "settings";
+// On any link in a page.
+const MENU_LINK = "send-link";
 
 const LABELS = { send: "Send to clipvault", copy: "Copy URL + title" };
 
@@ -29,10 +33,16 @@ async function setUpMenus() {
     title: LABELS[otherAction(click)],
     contexts: ["action"],
   });
+  browser.menus.create({ id: MENU_OPEN, title: "Open clipvault", contexts: ["action"] });
+  browser.menus.create({ id: "separator", type: "separator", contexts: ["action"] });
+  // Named after the site as the menu opens (onShown).
+  browser.menus.create({ id: MENU_SITE, title: "Set up this site…", contexts: ["action"] });
+  browser.menus.create({ id: MENU_SETTINGS, title: "Clipper settings…", contexts: ["action"] });
   browser.menus.create({
-    id: MENU_CONFIGURE,
-    title: "Set CSS selectors for this site…",
-    contexts: ["action"],
+    id: MENU_LINK,
+    title: "Send link to clipvault",
+    contexts: ["link"],
+    targetUrlPatterns: ["*://*/*"],
   });
   await browser.action.setTitle({ title: LABELS[click] });
 }
@@ -41,22 +51,41 @@ function otherAction(click) {
   return click === "send" ? "copy" : "send";
 }
 
-browser.menus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === MENU_OTHER) {
-    const { click } = await getSettings();
-    await run(otherAction(click), tab);
-    return;
-  }
-  if (info.menuItemId !== MENU_CONFIGURE) return;
-
+browser.menus.onShown.addListener(async (info, tab) => {
+  if (!info.menuIds.includes(MENU_SITE)) return;
   const host = hostOf(tab?.url);
-  if (host) {
-    const url = browser.runtime.getURL(`options/options.html?host=${encodeURIComponent(host)}`);
-    browser.tabs.create({ url });
-  } else {
-    browser.runtime.openOptionsPage();
+  await browser.menus.update(MENU_SITE, {
+    // "&" marks the next letter as the item's access key; a hostname has none to escape.
+    title: host ? `Set up ${host}…` : "Set up this site…",
+    enabled: Boolean(host),
+  });
+  await browser.menus.refresh();
+});
+
+browser.menus.onClicked.addListener(async (info, tab) => {
+  switch (info.menuItemId) {
+    case MENU_OTHER: {
+      const { click } = await getSettings();
+      return run(otherAction(click), tab);
+    }
+    case MENU_OPEN:
+      return openClipvault(tab);
+    case MENU_SITE:
+      return setUpSite(tab);
+    case MENU_SETTINGS:
+      return browser.runtime.openOptionsPage();
+    case MENU_LINK:
+      return sendLink(info, tab);
   }
 });
+
+// The settings with the tab's site ready to fill in.
+function setUpSite(tab) {
+  const host = hostOf(tab?.url);
+  if (!host) return browser.runtime.openOptionsPage();
+  const url = browser.runtime.getURL(`options/options.html?host=${encodeURIComponent(host)}`);
+  return browser.tabs.create({ url, index: tab.index + 1 });
+}
 
 browser.action.onClicked.addListener(async (tab) => {
   const { click } = await getSettings();
@@ -99,7 +128,7 @@ async function readPage(tab) {
       Object.assign(texts, result?.result ?? {});
     } catch (err) {
       // Privileged pages (about:, addons.mozilla.org) block injection; fall back to URL only.
-      console.warn("Video Helper: could not read page", err);
+      console.warn("Clipper: could not read page", err);
     }
   }
 
@@ -114,7 +143,7 @@ async function copy(tab) {
   try {
     await navigator.clipboard.writeText(output);
   } catch (err) {
-    console.error("Video Helper: clipboard write failed", err);
+    console.error("Clipper: clipboard write failed", err);
     await flashBadge(tab.id, "✗", "#d70022", "Copy failed");
     return;
   }
@@ -129,23 +158,12 @@ async function copy(tab) {
   }
 }
 
-// Open clipvault's Add page with the link and title filled in (clipvault's
-// `/add#send?url=…&title=…`, plus `people`, `video_title` and `collection` when the site's
-// selectors read them), in an open clipvault tab when there is one. The values go
-// in the fragment, so a reused tab only changes its hash: clipvault isn't reloaded, and asks
-// before replacing a link it hasn't added yet.
+// Send the page itself, with what the site's selectors read off it.
 async function sendToClipvault(tab) {
   if (!hostOf(tab.url)) {
     await flashBadge(tab.id, "✗", "#d70022", "Only a web page can be sent to clipvault");
     return;
   }
-  const { clipvaultUrl } = await getSettings();
-  const base = normalizeClipvaultUrl(clipvaultUrl);
-  if (!base) {
-    await flashBadge(tab.id, "✗", "#d70022", "The clipvault address in the settings isn't valid");
-    return;
-  }
-
   // Without a selector (or a match), the tab's own title: clipvault splits it either way.
   const { texts } = await readPage(tab);
   const title = texts.page || tab.title || "";
@@ -155,7 +173,30 @@ async function sendToClipvault(tab) {
   for (const [param, value] of Object.entries(named)) {
     if (value) params.set(param, value);
   }
-  const fragment = `#send?${params}`;
+  await openClipvault(tab, params);
+}
+
+// Send a link on the page without opening it. Only its text is known of the video; a thumbnail's
+// is empty or just the length ("12:34"), and then the name is left for clipvault's form.
+async function sendLink({ linkUrl, linkText }, tab) {
+  const text = (linkText ?? "").replace(/\s+/g, " ").trim();
+  const isTitle = text !== linkUrl && !/^[\d:\s]*$/.test(text);
+  await openClipvault(tab, new URLSearchParams({ url: linkUrl, title: isTitle ? text : "" }));
+}
+
+// Bring clipvault up, in its open tab when there is one, else in a new tab next to `tab`. With
+// `send`, on its Add page with the link and title filled in (clipvault's
+// `/add#send?url=…&title=…`, plus `people`, `video_title` and `collection` when the site's
+// selectors read them). The values go in the fragment, so a reused tab only changes its hash:
+// clipvault isn't reloaded, and asks before replacing a link it hasn't added yet.
+async function openClipvault(tab, send) {
+  const { clipvaultUrl } = await getSettings();
+  const base = normalizeClipvaultUrl(clipvaultUrl);
+  if (!base) {
+    await flashBadge(tab.id, "✗", "#d70022", "The clipvault address in the settings isn't valid");
+    return;
+  }
+  const fragment = send ? `#send?${send}` : "";
 
   // A match pattern can't name a port: ask by host, then keep clipvault's own origin.
   const { protocol, hostname } = new URL(base);
@@ -163,11 +204,11 @@ async function sendToClipvault(tab) {
   const open = candidates.find((t) => originOf(t.url) === base);
   if (open) {
     // Keep the tab's own page: clipvault moves to Add itself.
-    const page = open.url.split("#")[0];
-    await browser.tabs.update(open.id, { url: page + fragment, active: true });
+    const url = send && open.url.split("#")[0] + fragment;
+    await browser.tabs.update(open.id, { active: true, ...(url && { url }) });
     await browser.windows.update(open.windowId, { focused: true });
   } else {
-    await browser.tabs.create({ url: `${base}/add${fragment}`, index: tab.index + 1 });
+    await browser.tabs.create({ url: `${base}/${send ? `add${fragment}` : ""}`, index: tab.index + 1 });
   }
 }
 
@@ -218,7 +259,7 @@ async function setBadge(tabId, badge) {
 // another video), ask clipvault's `/api/check` what it knows, and show it on the icon:
 //   ✓ green   in the library (a video with the same name), or downloaded before and still there
 //   ↓ blue    in clipvault's queue
-//   ↺ amber   downloaded before, but no longer where it was put
+//   ↺ amber   downloaded before, but no longer in clipvault
 // Nothing known, no token, or clipvault unreachable: no badge.
 
 const CHECK_DELAY = 1200; // ms after the last change: a single-page site updates in steps
@@ -238,7 +279,7 @@ function scheduleCheck(tab, delay) {
   clearTimeout(pending.get(tab.id));
   pending.set(tab.id, setTimeout(() => {
     pending.delete(tab.id);
-    checkTab(tab.id).catch((err) => console.warn("Video Helper: check failed", err));
+    checkTab(tab.id).catch((err) => console.warn("Clipper: check failed", err));
   }, delay));
 }
 
@@ -278,7 +319,7 @@ async function checkTab(tabId) {
     answer = await res.json();
   } catch (err) {
     // clipvault isn't running or reachable: say nothing rather than something wrong.
-    console.warn("Video Helper: clipvault didn't answer", err);
+    console.warn("Clipper: clipvault didn't answer", err);
     await setBadge(tabId, null);
     return;
   }
@@ -318,7 +359,7 @@ function badgeFor({ name, same_as: sameAs, seen, active, on_the_way: onTheWay = 
   if (seen.length) {
     const last = seen[0];
     return { text: "↺", color: "#ff9400",
-      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer where it was put` };
+      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in clipvault` };
   }
   return name ? { text: "", color: "#2ac3a2", title: `New to clipvault: would be ${name}` } : null;
 }
@@ -347,7 +388,7 @@ let syncing = Promise.resolve();
 // One registered content script per site, kept in step with the settings and the permissions.
 function syncListingScripts() {
   syncing = syncing.then(registerListingScripts).catch((err) =>
-    console.warn("Video Helper: could not set up listing marks", err));
+    console.warn("Clipper: could not set up listing marks", err));
   return syncing;
 }
 
@@ -411,7 +452,7 @@ async function checkLinks(items) {
     return answers.map(markFor);
   } catch (err) {
     // clipvault isn't running, or is older than 0.6.0: no marks rather than wrong ones.
-    console.warn("Video Helper: clipvault didn't answer for the listing", err);
+    console.warn("Clipper: clipvault didn't answer for the listing", err);
     return null;
   }
 }
@@ -429,7 +470,7 @@ function markFor({ state, detail }) {
   }
   if (state === "gone") {
     return { text: "↺", kind: "gone",
-      title: `Downloaded before${detail ? ` (${detail})` : ""}, but it's no longer where it was put` };
+      title: `Downloaded before${detail ? ` (${detail})` : ""}, but it's no longer in clipvault` };
   }
   return null;
 }
