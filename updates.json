@@ -55,6 +55,11 @@
           "version": "1.6.0",
           "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/video-helper-v1.6.0/video-helper-1.6.0.xpi",
           "update_hash": "sha256:f0392de652454557a09f31baead780bc1b2a85b3059d38da2469071bebe03b7e"
+        },
+        {
+          "version": "2.0.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/clipper-v2.0.0/clipper-2.0.0.xpi",
+          "update_hash": "sha256:5c5236025aa89c3becdb62d08766116eb6d1b8341efa6e51e6fdafe1aca5ce72"
         }
       ]
     },
