@@ -74,10 +74,12 @@ A site needs at least one of them. Without a page-title selector (or a match), c
 
 - **✓** (green): already in the library, or downloaded before and still there. Hover for where.
 - **↓** (blue): on its way into clipvault: in its queue, downloading, waiting to be encoded or encoding; or another link to the same video (by name) is.
-- **↺** (orange): downloaded before, but no longer in clipvault.
 - **≈** (grey): possibly in the library: a video there has the same title, but other people or another collection. Hover for which. Needs clipvault 0.14.0 or newer.
+- **↺** (orange): downloaded before, but no longer in clipvault, and nothing like it is.
 - No badge: new to clipvault (hover for the name it would get), or clipvault isn't running.
 - **?** (grey): clipvault refused the token. Make a new one.
+
+It checks again when you come back to the tab, so a video you've just queued shows as on its way.
 
 To set it up, open clipvault's **Settings → Browser extension**, click **Make a token** and copy it. Paste it into **clipvault token** in Clipper's preferences and click **Save**. Firefox then asks to let the extension reach clipvault and read your sites with selectors; without that, the icon can only check after a click. The token can only ask clipvault, never change anything, and **Revoke** in clipvault's Settings ends it. Needs clipvault 0.5.6 or newer.
 
