@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clipper",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Sends a video page or a link to clipvault, or copies the page URL plus the text of a configurable element to the clipboard.",
   "browser_specific_settings": {
     "gecko": {

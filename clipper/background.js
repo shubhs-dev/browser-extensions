@@ -260,11 +260,12 @@ async function setBadge(tabId, badge) {
 // another video), ask clipvault's `/api/check` what it knows, and show it on the icon:
 //   ✓ green   in the library (a video with the same name), or downloaded before and still there
 //   ↓ blue    in clipvault's queue
-//   ↺ amber   downloaded before, but no longer in clipvault
 //   ≈ grey    possibly in the library: the same title, with other people or another collection
+//   ↺ amber   downloaded before, but no longer in clipvault, and nothing like it is
 // Nothing known, no token, or clipvault unreachable: no badge.
 
 const CHECK_DELAY = 1200; // ms after the last change: a single-page site updates in steps
+const RETURN_DELAY = 200; // ms after coming back to a tab: its window's focus may follow
 const pending = new Map(); // tabId → timer
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -272,6 +273,21 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     scheduleCheck(tab, CHECK_DELAY);
   }
 });
+// Back on a tab, or on its window: clipvault may know more than when the page loaded (a link just
+// queued, a download finished, another library running).
+browser.tabs.onActivated.addListener(({ tabId }) => {
+  recheck(tabId);
+});
+// Firefox for Android has no windows.
+browser.windows?.onFocusChanged.addListener(async (windowId) => {
+  if (windowId === browser.windows.WINDOW_ID_NONE) return;
+  const [tab] = await browser.tabs.query({ active: true, windowId });
+  if (tab) recheck(tab.id);
+});
+// A check already waiting is for a page that's still changing: it stays, or it would be read early.
+function recheck(tabId) {
+  if (!pending.has(tabId)) scheduleCheck({ id: tabId }, RETURN_DELAY);
+}
 browser.tabs.onRemoved.addListener((tabId) => {
   clearTimeout(pending.get(tabId));
   pending.delete(tabId);
@@ -366,16 +382,16 @@ function badgeFor(answer) {
   if (onTheWay.length) {
     return { text: "↓", color: "#0060df", title: `On its way into ${library} (another link): ${onTheWay[0].name}` };
   }
-  if (seen.length) {
-    const last = seen[0];
-    return { text: "↺", color: "#ff9400",
-      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in ${library}` };
-  }
+  const last = seen[0];
+  const gone = last && `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in ${library}`;
+  // Before a download that's gone: a likely copy says more, and the tooltip has both.
   if (similar.length) {
     const lines = [`Possibly in ${library} already:`, ...similar.slice(0, 5).map((path) => `• ${path}`)];
     if (similar.length > 5) lines.push(`and ${similar.length - 5} more`);
+    if (gone) lines.push(gone);
     return { text: "≈", color: "#5b5b66", title: lines.join("\n") };
   }
+  if (gone) return { text: "↺", color: "#ff9400", title: gone };
   return name ? { text: "", color: "#2ac3a2", title: `New to ${library}: would be ${name}` } : null;
 }
 
