@@ -65,6 +65,11 @@
           "version": "2.1.0",
           "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/clipper-v2.1.0/clipper-2.1.0.xpi",
           "update_hash": "sha256:8b77e451335c84997ed4cbed0a57880384e9cc805bf348ce5fd720893b5d41cc"
+        },
+        {
+          "version": "2.4.0",
+          "update_link": "https://github.com/shubhs-dev/browser-extensions/releases/download/clipper-v2.4.0/clipper-2.4.0.xpi",
+          "update_hash": "sha256:8753fbf428a701dd69ccbc964a1a6d2150f4bc9dbfb943cb84d03d248ca58b53"
         }
       ]
     },
