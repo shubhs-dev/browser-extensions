@@ -6,11 +6,63 @@ const rows = document.getElementById("rows");
 const status = document.getElementById("status");
 const clipvaultUrl = document.getElementById("clipvault-url");
 const tokenInput = document.getElementById("token");
+const connection = document.getElementById("connection");
 
 function showStatus(message, isError = false) {
   status.textContent = message;
   status.classList.toggle("error", isError);
 }
+
+// ── The connection line ──
+// Whether the saved address and token work, and which library answers: the same request the
+// icon's check makes, about no page. Asked again after a save and on coming back to this page,
+// since clipvault may have been started, stopped or switched to another library meanwhile.
+
+const CONNECTION_TIMEOUT = 5000; // ms
+let connectionCheck = 0; // the latest check: an older one's late answer is dropped
+
+async function showConnection() {
+  const check = ++connectionCheck;
+  const { kind, message } = await askConnection();
+  if (check !== connectionCheck) return;
+  connection.className = kind;
+  connection.textContent = message;
+}
+
+// { kind: "ok" | "error" | "", message }
+async function askConnection() {
+  const { clipvaultUrl: address, token } = await getSettings();
+  const base = normalizeClipvaultUrl(address);
+  if (!base) return { kind: "error", message: "Not connected: the saved address isn't valid" };
+  if (!token) return { kind: "", message: "Not connected: no token saved. Clipper can still send links." };
+  if (!(await browser.permissions.contains({ origins: checkOrigins(base, []) }))) {
+    return { kind: "error", message: "Not connected: Firefox hasn't allowed Clipper to reach clipvault. Click Save to be asked again." };
+  }
+  let res;
+  try {
+    res = await fetch(`${base}/api/check`, {
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(CONNECTION_TIMEOUT),
+    });
+  } catch {
+    return { kind: "error", message: `Not connected: no answer from ${base}. Is clipvault running?` };
+  }
+  if (res.status === 401) {
+    return { kind: "error", message: "Not connected: clipvault refused the token. It was replaced or revoked: make a new one in its Settings." };
+  }
+  const answer = res.ok ? await res.json().catch(() => null) : null;
+  if (!Array.isArray(answer?.same_as)) {
+    return { kind: "error", message: `Not connected: unexpected answer from ${base} (HTTP ${res.status})` };
+  }
+  return { kind: "ok", message: `✓ Connected to ${answer.library_name || "clipvault"}` };
+}
+
+window.addEventListener("focus", showConnection);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") showConnection();
+});
 
 function isValidSelector(sel) {
   try {
@@ -131,6 +183,7 @@ form.addEventListener("submit", async (event) => {
   await browser.storage.local.set({ selectors, click, clipvaultUrl: address, token });
   clipvaultUrl.value = address;
   showStatus(granted ? "Saved" : "Saved, but without Firefox's permission the icon can't check pages", !granted);
+  showConnection();
 });
 
 document.getElementById("add").addEventListener("click", () => {
@@ -142,6 +195,7 @@ document.getElementById("add").addEventListener("click", () => {
   form.elements.click.value = settings.click;
   clipvaultUrl.value = settings.clipvaultUrl;
   tokenInput.value = settings.token;
+  showConnection();
 
   const selectors = await getSelectors();
   for (const [host, site] of Object.entries(selectors).sort(([a], [b]) => a.localeCompare(b))) {

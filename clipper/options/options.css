@@ -78,6 +78,19 @@ input {
   max-width: 360px;
 }
 
+#connection {
+  margin: 0 0 6px;
+  min-height: 1.3em; /* keeps the page still while the answer comes */
+}
+
+#connection.ok {
+  color: light-dark(#017a40, #54ffbd);
+}
+
+#connection.error {
+  color: light-dark(#d70022, #ff848b);
+}
+
 .hint + h1 {
   margin-top: 20px;
 }

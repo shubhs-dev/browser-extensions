@@ -334,41 +334,49 @@ async function checkTab(tabId) {
 
 // What a download of the page is doing, as clipvault's check reports it.
 const ACTIVE_WHAT = {
-  naming: "In clipvault's queue, waiting for a name",
-  queued: "In clipvault's queue",
-  downloading: "Downloading in clipvault",
-  waiting: "Downloaded, waiting for clipvault to encode it",
-  encoding: "Being encoded by clipvault",
+  naming: (library) => `In the queue for ${library}, waiting for a name`,
+  queued: (library) => `In the queue for ${library}`,
+  downloading: (library) => `Downloading for ${library}`,
+  waiting: (library) => `Downloaded for ${library}, waiting to be encoded`,
+  encoding: (library) => `Being encoded for ${library}`,
 };
 
-function badgeFor({ name, same_as: sameAs, similar = [], seen, active, on_the_way: onTheWay = [] }) {
+// The library that answered, for the tooltips: clipvault may run any of several at its address.
+// Older clipvaults don't name it.
+function libraryOf(answer) {
+  return answer.library_name || "clipvault";
+}
+
+function badgeFor(answer) {
+  const library = libraryOf(answer);
+  const { name, same_as: sameAs, similar = [], seen, active, on_the_way: onTheWay = [] } = answer;
   const inLibrary = sameAs.length > 0;
   const present = seen.find((s) => s.present);
   if (inLibrary || present) {
-    const lines = ["Already in clipvault"];
+    const lines = [`Already in ${library}`];
     for (const path of sameAs) lines.push(`• ${path}`);
     if (present) lines.push(`Downloaded ${present.added_at.slice(0, 10)}: ${present.where}`);
     return { text: "✓", color: "#2ac3a2", title: lines.join("\n") };
   }
   if (active.length) {
-    const what = ACTIVE_WHAT[active[0].status] ?? "In clipvault's queue";
+    const what = (ACTIVE_WHAT[active[0].status] ?? ACTIVE_WHAT.queued)(library);
     return { text: "↓", color: "#0060df", title: `${what}${active[0].name ? `: ${active[0].name}` : ""}` };
   }
   // Another link, the same video by name, on its way in.
   if (onTheWay.length) {
-    return { text: "↓", color: "#0060df", title: `On its way into clipvault (another link): ${onTheWay[0].name}` };
+    return { text: "↓", color: "#0060df", title: `On its way into ${library} (another link): ${onTheWay[0].name}` };
   }
   if (seen.length) {
     const last = seen[0];
     return { text: "↺", color: "#ff9400",
-      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in clipvault` };
+      title: `Downloaded before (${last.added_at.slice(0, 10)}${last.name ? `, as ${last.name}` : ""}), but it's no longer in ${library}` };
   }
   if (similar.length) {
-    const lines = ["Possibly in clipvault already:", ...similar.slice(0, 5).map((path) => `• ${path}`)];
+    const lines = [`Possibly in ${library} already:`, ...similar.slice(0, 5).map((path) => `• ${path}`)];
     if (similar.length > 5) lines.push(`and ${similar.length - 5} more`);
     return { text: "≈", color: "#5b5b66", title: lines.join("\n") };
   }
-  return name ? { text: "", color: "#2ac3a2", title: `New to clipvault: would be ${name}` } : null;
+  return name ? { text: "", color: "#2ac3a2", title: `New to ${library}: would be ${name}` } : null;
 }
 
 // ── Marking the links on listing pages ──
@@ -455,8 +463,9 @@ async function checkLinks(items) {
       cache: "no-store",
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { items: answers } = await res.json();
-    return answers.map(markFor);
+    const answer = await res.json();
+    const library = libraryOf(answer);
+    return answer.items.map((item) => markFor(item, library));
   } catch (err) {
     // clipvault isn't running, or is older than 0.6.0: no marks rather than wrong ones.
     console.warn("Clipper: clipvault didn't answer for the listing", err);
@@ -465,22 +474,22 @@ async function checkLinks(items) {
 }
 
 // One link's mark, matching the toolbar badge: { text, kind, title }, or null for none.
-function markFor({ state, detail }) {
+function markFor({ state, detail }, library) {
   if (state === "library") {
-    return { text: "✓", kind: "have", title: `Already in clipvault${detail ? `: ${detail}` : ""}` };
+    return { text: "✓", kind: "have", title: `Already in ${library}${detail ? `: ${detail}` : ""}` };
   }
   if (state in ACTIVE_WHAT) {
-    return { text: "↓", kind: "coming", title: `${ACTIVE_WHAT[state]}${detail ? `: ${detail}` : ""}` };
+    return { text: "↓", kind: "coming", title: `${ACTIVE_WHAT[state](library)}${detail ? `: ${detail}` : ""}` };
   }
   if (state === "on_the_way") {
-    return { text: "↓", kind: "coming", title: `On its way into clipvault (another link): ${detail}` };
+    return { text: "↓", kind: "coming", title: `On its way into ${library} (another link): ${detail}` };
   }
   if (state === "similar") {
-    return { text: "≈", kind: "maybe", title: `Possibly in clipvault already: ${detail}` };
+    return { text: "≈", kind: "maybe", title: `Possibly in ${library} already: ${detail}` };
   }
   if (state === "gone") {
     return { text: "↺", kind: "gone",
-      title: `Downloaded before${detail ? ` (${detail})` : ""}, but it's no longer in clipvault` };
+      title: `Downloaded before${detail ? ` (${detail})` : ""}, but it's no longer in ${library}` };
   }
   return null;
 }
