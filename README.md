@@ -70,6 +70,8 @@ Sends a video page to [clipvault](https://github.com/shubhs-dev/clipvault), or c
 
 A site needs at least one of them. Without a page-title selector (or a match), clipvault gets the tab's title, and Copy copies only the URL. The optional fields need clipvault 0.5.3 or newer; an older one ignores them.
 
+**Ignore text (optional):** phrases a site adds to its names that your library doesn't have, such as "Watch Free Online", one per line in the site's **Ignore text** box. Clipper takes them out of the page title, people, title, collection, listing links and right-clicked links before it checks with clipvault or sends to it. Upper and lower case don't matter, only whole words count ("HD" leaves "HDR" alone), and a leftover separator or empty bracket goes too: with that phrase, "Alice - Watch Free Online - Lakes" becomes "Alice - Lakes". **Copy URL + title** keeps the page's own text.
+
 **See what clipvault already has (optional):** with a token, the icon shows what clipvault knows about the video on a site with selectors as soon as the page loads, before you click anything:
 
 - **✓** (green): already in the library, or downloaded before and still there. Hover for where.

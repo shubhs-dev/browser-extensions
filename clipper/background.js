@@ -1,5 +1,5 @@
 // Loaded after defaults.js, which defines SELECTOR_FIELDS, DEFAULT_SELECTORS, normalizeHost,
-// getSelectors, getSettings and normalizeClipvaultUrl.
+// getSelectors, getSettings, withoutIgnored and normalizeClipvaultUrl.
 
 // The icon's menu. The action a click doesn't do (copy when a click sends, and the other way round).
 const MENU_OTHER = "other-action";
@@ -96,12 +96,13 @@ function run(action, tab) {
   return action === "send" ? sendToClipvault(tab) : copy(tab);
 }
 
-// The text of each of the site's selectors, each collapsed into one line ("" when it has no
-// selector or nothing matched). `selector` is the page-title selector, for the copy's badge.
+// The text of each of the site's selectors as the page has it, each collapsed into one line (""
+// when it has no selector or nothing matched), `people` a list. `selector` is the page-title
+// selector, for the copy's badge; `ignore` the site's phrases to take out for clipvault.
 async function readPage(tab) {
   const host = hostOf(tab.url);
   const selectors = host ? (await getSelectors())[host] : undefined;
-  const texts = Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, ""]));
+  const texts = Object.fromEntries(SELECTOR_FIELDS.map((f) => [f, f === "people" ? [] : ""]));
 
   if (selectors && SELECTOR_FIELDS.some((f) => selectors[f])) {
     try {
@@ -115,7 +116,7 @@ async function readPage(tab) {
             if (field === "people") {
               // One element per person: every match, each name once.
               const names = [...document.querySelectorAll(sel)].map(oneLine).filter(Boolean);
-              out[field] = [...new Set(names)].join(", ");
+              out[field] = [...new Set(names)];
             } else {
               const el = document.querySelector(sel);
               out[field] = el ? oneLine(el) : "";
@@ -132,7 +133,22 @@ async function readPage(tab) {
     }
   }
 
-  return { host, selector: selectors?.page ?? "", texts };
+  return { host, selector: selectors?.page ?? "", ignore: selectors?.ignore ?? [], texts };
+}
+
+// What clipvault is sent, or asked about, for the tab's page: its link, its title and the fields
+// read on their own (these win over clipvault's split of the title), less the ignored phrases.
+async function videoParams(tab) {
+  const { texts, ignore } = await readPage(tab);
+  const clean = (text) => withoutIgnored(text, ignore);
+  // Without a selector, a match or Firefox's permission for the site, the tab's own title.
+  const params = new URLSearchParams({ url: tab.url, title: clean(texts.page) || clean(tab.title || "") });
+  const people = [...new Set(texts.people.map(clean).filter(Boolean))].join(", ");
+  const named = { people, video_title: clean(texts.title), collection: clean(texts.collection) };
+  for (const [param, value] of Object.entries(named)) {
+    if (value) params.set(param, value);
+  }
+  return params;
 }
 
 async function copy(tab) {
@@ -164,16 +180,7 @@ async function sendToClipvault(tab) {
     await flashBadge(tab.id, "✗", "#d70022", "Only a web page can be sent to clipvault");
     return;
   }
-  // Without a selector (or a match), the tab's own title: clipvault splits it either way.
-  const { texts } = await readPage(tab);
-  const title = texts.page || tab.title || "";
-  const params = new URLSearchParams({ url: tab.url, title });
-  // Read on their own, these win over clipvault's split for their fields.
-  const named = { people: texts.people, video_title: texts.title, collection: texts.collection };
-  for (const [param, value] of Object.entries(named)) {
-    if (value) params.set(param, value);
-  }
-  await openClipvault(tab, params);
+  await openClipvault(tab, await videoParams(tab));
 }
 
 // Send a link on the page without opening it. Only its text is known of the video; a thumbnail's
@@ -182,7 +189,8 @@ async function sendLink({ linkUrl, linkText }, tab) {
   // The text includes Clipper's own mark on a listing page's link.
   const text = (linkText ?? "").replace(/^\s*[✓↓↺≈]/, "").replace(/\s+/g, " ").trim();
   const isTitle = text !== linkUrl && !/^[\d:\s]*$/.test(text);
-  await openClipvault(tab, new URLSearchParams({ url: linkUrl, title: isTitle ? text : "" }));
+  const title = isTitle ? withoutIgnored(text, await ignoredOn(tab.url)) : "";
+  await openClipvault(tab, new URLSearchParams({ url: linkUrl, title }));
 }
 
 // Bring clipvault up, in its open tab when there is one, else in a new tab next to `tab`. With
@@ -312,14 +320,7 @@ async function checkTab(tabId) {
     return;
   }
 
-  // Without permission for the site, the page can't be read before a click: the tab's
-  // title stands in, as it does for a send.
-  const { texts } = await readPage(tab);
-  const params = new URLSearchParams({ url: tab.url, title: texts.page || tab.title || "" });
-  const named = { people: texts.people, video_title: texts.title, collection: texts.collection };
-  for (const [param, value] of Object.entries(named)) {
-    if (value) params.set(param, value);
-  }
+  const params = await videoParams(tab);
 
   let answer;
   try {
@@ -450,9 +451,15 @@ async function registerListingScripts() {
 browser.runtime.onMessage.addListener((message, sender) => {
   if (sender.id !== browser.runtime.id || !sender.tab) return undefined;
   if (message?.type === "listing-selector") return listingSelector(sender.tab.url);
-  if (message?.type === "check-links") return checkLinks(message.items);
+  if (message?.type === "check-links") return checkLinks(message.items, sender.tab.url);
   return undefined;
 });
+
+// The phrases to take out of names on the page's site.
+async function ignoredOn(url) {
+  const host = hostOf(url);
+  return (host && (await getSelectors())[host]?.ignore) || [];
+}
 
 // The listing-link selector for the tab's site ("" for none).
 async function listingSelector(url) {
@@ -462,13 +469,14 @@ async function listingSelector(url) {
 }
 
 // [{url, title}] → clipvault's answer for each, in order; null when it can't be asked.
-async function checkLinks(items) {
+async function checkLinks(items, pageUrl) {
   if (!Array.isArray(items) || !items.length) return [];
   const { clipvaultUrl, token } = await getSettings();
   const base = normalizeClipvaultUrl(clipvaultUrl);
   if (!token || !base) return null;
+  const ignore = await ignoredOn(pageUrl);
   const clean = items.slice(0, BATCH_LIMIT).map((i) => ({
-    url: String(i?.url ?? ""), title: String(i?.title ?? "").slice(0, 500),
+    url: String(i?.url ?? ""), title: withoutIgnored(String(i?.title ?? "").slice(0, 500), ignore),
   }));
   try {
     const res = await fetch(`${base}/api/check/batch`, {

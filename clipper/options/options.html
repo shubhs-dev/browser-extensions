@@ -30,6 +30,7 @@
     <p class="hint"><b>Page title</b>: the first matching element is copied after the URL, separated by a space, and sent to clipvault for it to split into people, title and collection.</p>
     <p class="hint"><b>People</b>, <b>Title</b>, <b>Collection</b> (optional, send only): read those fields on their own, and clipvault uses them over what it gets from the page title. People takes every matching element, one per person; the others take the first. <code>www.</code> is ignored in hostnames.</p>
     <p class="hint"><b>Listing links</b> (optional, needs the token): on a channel, search or other page that lists videos, the links to the videos. Each gets a small mark with what clipvault knows about it, the same as the icon's: <b>✓</b> in the library, <b>↓</b> on its way in, <b>↺</b> downloaded before but no longer in clipvault, <b>≈</b> possibly in the library under another name. Point it at the links that hold the video's title: their text is what clipvault names the video from.</p>
+    <p class="hint"><b>Ignore text</b> (optional): phrases the site adds to names that your library doesn't have, <b>one per line</b>. Each is taken out, in upper or lower case and as whole words only, before clipvault is asked or sent anything. Copy keeps the text as it is on the page.</p>
     <div id="rows"></div>
     <div class="row">
       <button type="button" id="add">Add site</button>
