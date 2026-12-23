@@ -9,6 +9,8 @@ const SELECTOR_FIELDS = ["page", "people", "title", "collection"];
 // videos, each marked with what clipvault knows about it (content/listing.js). Never read as text.
 const LISTING_FIELD = "listing";
 const SITE_FIELDS = [...SELECTOR_FIELDS, LISTING_FIELD];
+// Beside its selectors a site has `ignore`: phrases the site adds that aren't part of a video's
+// name, taken out of everything clipvault is asked about or sent (withoutIgnored).
 
 // Seeded into storage on first install; keyed by normalized hostname.
 const DEFAULT_SELECTORS = {
@@ -23,14 +25,43 @@ function normalizeHost(host) {
   return host.trim().toLowerCase().replace(/^www\./, "");
 }
 
-// One stored entry → { page, people, title, collection, listing }. Before 1.3.0 an entry was the page
+// One stored entry → { page, people, title, collection, listing, ignore }. Before 1.3.0 an entry was the page
 // selector alone, a string.
 function siteSelectors(entry) {
   const value = typeof entry === "string" ? { page: entry } : (entry ?? {});
-  return Object.fromEntries(SITE_FIELDS.map((f) => [f, typeof value[f] === "string" ? value[f] : ""]));
+  return {
+    ...Object.fromEntries(SITE_FIELDS.map((f) => [f, typeof value[f] === "string" ? value[f] : ""])),
+    ignore: Array.isArray(value.ignore) ? value.ignore.filter((p) => typeof p === "string" && p.trim()) : [],
+  };
 }
 
-// Hostname → { page, people, title, collection, listing }.
+const GAP = "\0"; // where a phrase was
+// What a phrase can leave dangling: brackets around nothing, separators on either side.
+const EMPTY_BRACKETS = /[([{][\s\0]*\0[\s\0]*[)\]}]/g;
+const GAP_RUN = /[\s\0\-–—|·•:~,/&]*\0[\s\0\-–—|·•:~,/&]*/g;
+
+// `text` without each of `phrases`, in any case and only as whole words ("HD" leaves "HDR"), and
+// one separator where a phrase stood between two: "Alice - Watch Free - Lakes" → "Alice - Lakes".
+function withoutIgnored(text, phrases) {
+  let out = text;
+  // Longest first: a phrase may contain a shorter one.
+  for (const phrase of [...phrases].sort((a, b) => b.length - a.length)) {
+    const words = phrase.trim().replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/\s+/g, "\\s+");
+    if (!words) continue;
+    const before = /^[\p{L}\p{N}]/u.test(phrase.trim()) ? "(?<![\\p{L}\\p{M}\\p{N}])" : "";
+    const after = /[\p{L}\p{M}\p{N}]$/u.test(phrase.trim()) ? "(?![\\p{L}\\p{M}\\p{N}])" : "";
+    out = out.replace(new RegExp(`${before}${words}${after}`, "giu"), GAP);
+  }
+  if (out === text) return text;
+  return out.replace(EMPTY_BRACKETS, GAP).replace(GAP_RUN, (run, offset, whole) => {
+    if (offset === 0 || offset + run.length === whole.length) return "";
+    const separator = run.match(/[^\s\0]/)?.[0];
+    if (!separator) return " ";
+    return /[:,]/.test(separator) ? `${separator} ` : ` ${separator} `;
+  }).replace(/\s+/g, " ").trim();
+}
+
+// Hostname → { page, people, title, collection, listing, ignore }.
 async function getSelectors() {
   const { selectors = {} } = await browser.storage.local.get("selectors");
   return Object.fromEntries(Object.entries(selectors).map(([host, entry]) => [host, siteSelectors(entry)]));

@@ -95,7 +95,17 @@ function textInput(className, placeholder, value) {
 // Gives each selector input its own id, for its label.
 let rowCount = 0;
 
-// One site: its hostname and a selector for each field.
+// The ignore box's lines, each phrase once.
+function ignoredPhrases(text) {
+  const phrases = new Map();
+  for (const line of text.split("\n")) {
+    const phrase = line.replace(/\s+/g, " ").trim();
+    if (phrase && !phrases.has(phrase.toLowerCase())) phrases.set(phrase.toLowerCase(), phrase);
+  }
+  return [...phrases.values()];
+}
+
+// One site: its hostname, a selector for each field, and the text to ignore.
 function addRow(host = "", selectors = {}) {
   const row = document.createElement("div");
   row.className = "site";
@@ -123,6 +133,18 @@ function addRow(host = "", selectors = {}) {
     grid.append(label, input);
   }
 
+  const ignoreLabel = document.createElement("label");
+  ignoreLabel.textContent = "Ignore text";
+  const ignore = document.createElement("textarea");
+  ignore.className = "ignore";
+  ignore.rows = Math.min(8, Math.max(2, selectors.ignore?.length ?? 0));
+  ignore.spellcheck = false;
+  ignore.placeholder = "Watch Free Online\nFull Episode";
+  ignore.value = (selectors.ignore ?? []).join("\n");
+  ignore.id = `ignore-${++rowCount}`;
+  ignoreLabel.htmlFor = ignore.id;
+  grid.append(ignoreLabel, ignore);
+
   row.append(head, grid);
   rows.append(row);
   return row;
@@ -146,9 +168,10 @@ form.addEventListener("submit", async (event) => {
       site[input.dataset.field] = input.value.trim();
     }
     const set = SITE_FIELDS.filter((f) => site[f]);
-    if (!host && !set.length) continue;
+    const ignore = ignoredPhrases(row.querySelector(".ignore").value);
+    if (!host && !set.length && !ignore.length) continue;
     if (!host) {
-      showStatus("Every selector needs a hostname", true);
+      showStatus("Every site needs a hostname", true);
       return;
     }
     if (!set.length) {
@@ -164,7 +187,7 @@ form.addEventListener("submit", async (event) => {
       showStatus(`${host} is listed twice`, true);
       return;
     }
-    selectors[host] = site;
+    selectors[host] = { ...site, ignore };
   }
 
   // Checks need to reach clipvault and read the sites. Firefox asks only in answer to a click,

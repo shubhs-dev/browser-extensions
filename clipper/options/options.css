@@ -41,11 +41,21 @@ h1 {
   gap: 4px 8px;
 }
 
-input {
+input,
+textarea {
   box-sizing: border-box;
   width: 100%;
   font-family: monospace;
   padding: 4px 6px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.selectors label[for^="ignore-"] {
+  align-self: start;
+  padding-top: 5px;
 }
 
 .row {
